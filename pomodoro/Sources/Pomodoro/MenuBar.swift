@@ -123,7 +123,7 @@ struct StatusDot: View {
     var body: some View {
         Group {
             if isBreak {
-                SlicedTomato(size: 15, softness: 0.055)
+                SlicedTomato(size: 15, softness: 0.055, stem: CGPoint(x: 0.04, y: -0.36), stemScale: 0.44)
             } else {
                 BlurryTomato(
                     size: 15,
@@ -165,18 +165,15 @@ struct MenuPanel: View {
 
     private func running(_ seg: Segment) -> some View {
         VStack(spacing: 12) {
-            HStack {
-                KindTag(kind: seg.kind)
-                Spacer()
-                Text("\(engine.index + 1) of \(engine.segments.count)")
-                    .font(.hand(14))
-                    .foregroundStyle(Palette.pencil)
-            }
+            KindTag(kind: seg.kind)
 
             ZStack {
-                BlurryTomato(size: 112, color: seg.kind.color, showsStem: !seg.kind.isBreak,
-                             stemAngle: 12, stem: CGPoint(x: 0.05, y: -0.4))
-                    .opacity(0.5)
+                if seg.kind.isBreak {
+                    SlicedTomato(size: 112).opacity(0.5)
+                } else {
+                    BlurryTomato(size: 112, color: seg.kind.color, stemAngle: 12, stem: CGPoint(x: 0.05, y: -0.4))
+                        .opacity(0.5)
+                }
                 ProgressRing(progress: engine.progress, color: seg.kind.color, lineWidth: 7)
                     .frame(width: 146, height: 146)
                 VStack(spacing: 0) {
@@ -200,63 +197,62 @@ struct MenuPanel: View {
                 }
                 .buttonStyle(RoundPaperButtonStyle(size: 52, fill: seg.kind.color, foreground: .white))
                 .keyboardShortcut(.space, modifiers: [])
+                .help(engine.state == .running ? "Pause (Space)" : "Start (Space)")
                 Button { engine.skip() } label: {
                     Image(systemName: seg.kind == .task ? "checkmark" : "forward.end.fill")
                 }
                 .buttonStyle(RoundPaperButtonStyle(size: 36))
-                .help(seg.kind == .task ? "Mark done and move on" : "Skip to next block")
+                .help(seg.kind == .task ? "Done, next task" : "Skip to next")
             }
 
-            Text(engine.next.map { "up next: \($0.title.lowercased()) · \(formatDuration($0.duration))" } ?? "last one, almost there!")
+            if let next = engine.next {
+                HStack(spacing: 5) {
+                    Text("next")
+                    Image(systemName: next.kind.symbol).foregroundStyle(next.kind.color)
+                    Text(formatDuration(next.duration))
+                }
                 .font(.hand(14))
                 .foregroundStyle(Palette.pencil)
+                .help("Up next: \(next.title)")
+            }
         }
     }
 
     private var idle: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 14) {
+            BlurryTomato(size: 64, stemAngle: 15)
+                .padding(.top, 4)
             HStack(spacing: 10) {
-                BlurryTomato(size: 38, stemAngle: 15)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text("ready when you are").font(.hand(18, bold: true))
-                    Text("pick a mode to begin").font(.hand(14)).foregroundStyle(Palette.pencil)
-                }
-                Spacer()
+                Button { store.start(.classic) } label: { Label("classic", systemImage: "play.fill") }
+                    .buttonStyle(StickerButtonStyle())
+                    .help("Start a classic pomodoro session")
+                Button { store.start(.tasks) } label: { Label("todo", systemImage: "play.fill") }
+                    .buttonStyle(StickerButtonStyle(color: Palette.card, foreground: Palette.ink))
+                    .disabled(store.taskPlan.segments().isEmpty)
+                    .help("Start your todo list")
             }
-            Button { store.start(.classic) } label: {
-                Label("begin classic", systemImage: "play.fill")
-            }
-            .buttonStyle(StickerButtonStyle())
-            Button { store.start(.tasks) } label: {
-                Label("begin todo", systemImage: "checklist")
-            }
-            .buttonStyle(StickerButtonStyle(color: Palette.card, foreground: Palette.ink))
-            .disabled(store.taskPlan.segments().isEmpty)
         }
     }
 
     private var footer: some View {
-        VStack(spacing: 8) {
-            Text("today · \(formatDuration(stats.today.focusSeconds)) studied · \(stats.today.blocksDone) done")
-                .font(.hand(14))
-            HStack {
-                footerButton("open window") { close(); MainWindow.show() }
-                Spacer()
-                footerButton("study log") {
-                    close()
-                    store.showingStats = true
-                    MainWindow.show()
-                }
-                Spacer()
-                footerButton("quit") { NSApp.terminate(nil) }
+        HStack(spacing: 10) {
+            Label(formatDuration(stats.today.focusSeconds), systemImage: "book.closed.fill")
+                .font(.hand(15, bold: true))
+                .help("Studied today")
+            Spacer()
+            footerButton("macwindow", help: "Open window") { close(); MainWindow.show() }
+            footerButton("chart.bar.fill", help: "Study log") {
+                close()
+                store.showingStats = true
+                MainWindow.show()
             }
+            footerButton("power", help: "Quit") { NSApp.terminate(nil) }
         }
     }
 
-    private func footerButton(_ title: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) { Text(title).underline() }
-            .buttonStyle(.plain)
-            .font(.hand(14))
-            .foregroundStyle(Palette.pencil)
+    private func footerButton(_ symbol: String, help: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) { Image(systemName: symbol) }
+            .buttonStyle(RoundPaperButtonStyle(size: 30))
+            .help(help)
     }
 }

@@ -15,13 +15,6 @@ struct ContentView: View {
             case .finished: FinishedView()
             }
         }
-        .overlay(alignment: .top) {
-            Text("✿ pomodoro ✿")
-                .font(.hand(13))
-                .foregroundStyle(Palette.pencil)
-                .padding(.top, 6)
-                .allowsHitTesting(false)
-        }
         .sheet(isPresented: $store.showingStats) {
             StatsView().environmentObject(store.stats)
         }
@@ -44,7 +37,7 @@ struct SetupView: View {
                 TodayChip()
             }
             .padding(.horizontal, 26)
-            .padding(.top, 32)
+            .padding(.top, 30)
             .padding(.bottom, 14)
 
             ModeTabs(selection: $store.mode)
@@ -52,7 +45,7 @@ struct SetupView: View {
                 .padding(.bottom, 6)
 
             ScrollView {
-                VStack(spacing: 28) {
+                VStack(spacing: 22) {
                     switch store.mode {
                     case .classic: ClassicSetupView()
                     case .tasks: TaskPlanView()
@@ -60,18 +53,13 @@ struct SetupView: View {
                     PlanSummaryNote(plan: store.currentPlan)
                 }
                 .padding(.horizontal, 26)
-                .padding(.vertical, 24)
+                .padding(.vertical, 20)
             }
             .scrollIndicators(.hidden)
 
-            VStack(spacing: 12) {
-                HStack(spacing: 22) {
-                    Toggle("auto-start next block", isOn: $store.autoStartNext)
-                    Toggle("chime", isOn: $store.playSound)
-                    Spacer()
-                }
-                .toggleStyle(ScrapCheckbox())
-
+            HStack(spacing: 10) {
+                IconToggle(isOn: $store.autoStartNext, symbol: "repeat", help: "Auto-start the next block")
+                IconToggle(isOn: $store.playSound, symbol: "bell.fill", offSymbol: "bell.slash", help: "Chime when a block ends")
                 Button {
                     store.start()
                 } label: {
@@ -130,34 +118,27 @@ struct ClassicSetupView: View {
     @EnvironmentObject var store: AppStore
 
     var body: some View {
-        VStack(spacing: 28) {
-            VStack(alignment: .leading, spacing: 12) {
-                HandTitle(text: "durations")
-                LabeledRow("focus") {
-                    NumberStepper(value: $store.classic.focusMinutes, range: 1...180)
-                }
-                LabeledRow("short break") {
-                    NumberStepper(value: $store.classic.shortBreakMinutes, range: 1...60)
-                }
-                LabeledRow("long break") {
-                    NumberStepper(value: $store.classic.longBreakMinutes, range: 1...90)
-                }
+        VStack(alignment: .leading, spacing: 14) {
+            IconRow("focus", symbol: SegmentKind.focus.symbol, color: Palette.tomato) {
+                NumberStepper(value: $store.classic.focusMinutes, range: 1...180)
             }
-            .paperCard(tilt: -0.8)
-
-            VStack(alignment: .leading, spacing: 12) {
-                HandTitle(text: "rhythm", color: Palette.blue)
-                LabeledRow("focus sessions") {
-                    NumberStepper(value: $store.classic.totalSessions, range: 1...16, unit: nil)
-                }
-                LabeledRow("long break every") {
-                    NumberStepper(
-                        value: $store.classic.sessionsBeforeLongBreak, range: 1...8,
-                        unit: store.classic.sessionsBeforeLongBreak == 1 ? "session" : "sessions")
-                }
+            IconRow("short break", symbol: SegmentKind.shortBreak.symbol, color: Palette.blue) {
+                NumberStepper(value: $store.classic.shortBreakMinutes, range: 1...60)
             }
-            .paperCard(tilt: 0.7)
+            IconRow("long break", symbol: SegmentKind.longBreak.symbol, color: Palette.blue) {
+                NumberStepper(value: $store.classic.longBreakMinutes, range: 1...90)
+            }
+            DashedUnderline()
+            IconRow("sessions", symbol: "number", color: Palette.tomato) {
+                NumberStepper(value: $store.classic.totalSessions, range: 1...16, unit: "×")
+            }
+            .help("How many focus sessions to run")
+            IconRow("long break every", symbol: "arrow.triangle.2.circlepath", color: Palette.blue) {
+                NumberStepper(value: $store.classic.sessionsBeforeLongBreak, range: 1...8, unit: nil)
+            }
+            .help("Take a long break after this many focus sessions")
         }
+        .paperCard(tilt: -0.7)
     }
 }
 
@@ -166,16 +147,8 @@ struct TaskPlanView: View {
     @FocusState private var focusedTask: PlannedTask.ID?
 
     var body: some View {
-        VStack(spacing: 28) {
+        VStack(spacing: 22) {
             VStack(alignment: .leading, spacing: 12) {
-                HandTitle(text: "today's todo")
-
-                if store.taskPlan.tasks.isEmpty {
-                    Text("nothing here yet. add a task and give it some minutes ↓")
-                        .font(.hand(15))
-                        .foregroundStyle(Palette.pencil)
-                }
-
                 ForEach($store.taskPlan.tasks) { $task in
                     let number = (store.taskPlan.tasks.firstIndex { $0.id == task.id } ?? 0) + 1
                     TaskRow(
@@ -192,7 +165,7 @@ struct TaskPlanView: View {
                 Button {
                     addTask()
                 } label: {
-                    Label("add a task", systemImage: "plus")
+                    Label("add", systemImage: "plus")
                         .font(.hand(15))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 7)
@@ -204,17 +177,21 @@ struct TaskPlanView: View {
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(Palette.ink.opacity(0.7))
+                .help("Add a task")
             }
             .paperCard(tilt: -0.6)
 
-            VStack(alignment: .leading, spacing: 12) {
-                HandTitle(text: "breaks", color: Palette.blue)
-                Toggle("take a break between tasks", isOn: $store.taskPlan.breaksBetweenTasks)
+            HStack(spacing: 10) {
+                Image(systemName: SegmentKind.shortBreak.symbol)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Palette.blue)
+                    .frame(width: 20)
+                Toggle("breaks", isOn: $store.taskPlan.breaksBetweenTasks)
                     .toggleStyle(ScrapCheckbox())
+                    .help("Take a break between tasks")
+                Spacer()
                 if store.taskPlan.breaksBetweenTasks {
-                    LabeledRow("break length") {
-                        NumberStepper(value: $store.taskPlan.breakMinutes, range: 1...60)
-                    }
+                    NumberStepper(value: $store.taskPlan.breakMinutes, range: 1...60)
                 }
             }
             .paperCard(tilt: 0.8)
@@ -254,7 +231,7 @@ private struct TaskRow: View {
                 .foregroundStyle(Palette.tomato)
                 .frame(width: 22, alignment: .trailing)
 
-            TextField("what are you working on?", text: $task.name)
+            TextField("task", text: $task.name)
                 .textFieldStyle(.plain)
                 .font(.hand(16))
                 .overlay(alignment: .bottom) { DashedUnderline().offset(y: 3) }
@@ -264,8 +241,10 @@ private struct TaskRow: View {
             VStack(spacing: 0) {
                 Button { move(-1) } label: { Image(systemName: "chevron.up") }
                     .disabled(!canMoveUp)
+                    .help("Move up")
                 Button { move(1) } label: { Image(systemName: "chevron.down") }
                     .disabled(!canMoveDown)
+                    .help("Move down")
             }
             .buttonStyle(.borderless)
             .font(.system(size: 9, weight: .bold))
@@ -277,24 +256,33 @@ private struct TaskRow: View {
                     .foregroundStyle(Palette.pencil)
             }
             .buttonStyle(.borderless)
-            .help("Remove task")
+            .help("Remove")
         }
     }
 }
 
 // MARK: - Shared pieces
 
-struct LabeledRow<Trailing: View>: View {
+/// Icon + label on the left, a control on the right.
+struct IconRow<Trailing: View>: View {
     let title: String
+    let symbol: String
+    let color: Color
     let trailing: Trailing
 
-    init(_ title: String, @ViewBuilder trailing: () -> Trailing) {
+    init(_ title: String, symbol: String, color: Color, @ViewBuilder trailing: () -> Trailing) {
         self.title = title
+        self.symbol = symbol
+        self.color = color
         self.trailing = trailing()
     }
 
     var body: some View {
-        HStack {
+        HStack(spacing: 10) {
+            Image(systemName: symbol)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(color)
+                .frame(width: 20)
             Text(title).font(.hand(16))
             Spacer()
             trailing
@@ -325,36 +313,80 @@ struct NumberStepper: View {
                 .overlay(alignment: .bottom) { DashedUnderline().offset(y: 2) }
             TinyButton(symbol: "plus") { set(value + step) }
                 .disabled(value >= range.upperBound)
-            if let unit {
-                Text(unit)
-                    .font(.hand(14))
-                    .foregroundStyle(Palette.pencil)
-            }
+            Text(unit ?? "")
+                .font(.hand(14))
+                .foregroundStyle(Palette.pencil)
+                .frame(width: 26, alignment: .leading)
         }
     }
 }
 
-/// A sticky note with the plan's totals.
+/// Sticky note: the session as a timeline (red = focus, blue = breaks), its length and end time.
 struct PlanSummaryNote: View {
     let plan: [Segment]
 
     var body: some View {
         let total = plan.reduce(0) { $0 + $1.duration }
-        let focused = plan.filter { !$0.kind.isBreak }.reduce(0) { $0 + $1.duration }
-        VStack(alignment: .leading, spacing: 4) {
-            Text("✎ the math").font(.hand(17, bold: true))
-            Text("\(formatDuration(total)) total · \(formatDuration(focused)) focused")
-                .font(.hand(15))
-            Text("done around \(formatTimeOfDay(Date().addingTimeInterval(total)).lowercased())")
-                .font(.hand(15))
-                .foregroundStyle(Palette.pencil)
+        VStack(alignment: .leading, spacing: 8) {
+            PlanTimeline(plan: plan)
+                .frame(height: 10)
+            HStack {
+                Label(formatDuration(total), systemImage: "clock")
+                Spacer()
+                Text("ends \(formatTimeOfDay(Date().addingTimeInterval(total)).lowercased())")
+                    .foregroundStyle(Palette.pencil)
+            }
+            .font(.hand(15))
         }
-        .paperCard(tilt: 1.6, fill: Palette.stickyNote, grid: false)
+        .paperCard(tilt: 1.2, fill: Palette.stickyNote, grid: false)
         .overlay(alignment: .topTrailing) {
             BlurryTomato(size: 38, stemAngle: 15)
                 .offset(x: 12, y: -14)
                 .allowsHitTesting(false)
         }
-        .padding(.horizontal, 44)
+        .padding(.horizontal, 30)
+    }
+}
+
+/// Each block as a bar sized by its length; hover one for its name.
+struct PlanTimeline: View {
+    let plan: [Segment]
+
+    var body: some View {
+        GeometryReader { geo in
+            let total = max(plan.reduce(0) { $0 + $1.duration }, 1)
+            let gaps = CGFloat(max(plan.count - 1, 0)) * 2
+            HStack(spacing: 2) {
+                ForEach(plan) { seg in
+                    Capsule()
+                        .fill(seg.kind.color.opacity(seg.kind.isBreak ? 0.6 : 0.85))
+                        .frame(width: max(3, (geo.size.width - gaps) * CGFloat(seg.duration / total)))
+                        .help("\(seg.title) · \(formatDuration(seg.duration))")
+                }
+            }
+        }
+    }
+}
+
+/// A round icon button that's filled when on.
+struct IconToggle: View {
+    @Binding var isOn: Bool
+    let symbol: String
+    var offSymbol: String? = nil
+    let help: String
+
+    var body: some View {
+        Button { isOn.toggle() } label: {
+            Image(systemName: isOn ? symbol : (offSymbol ?? symbol))
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(isOn ? Color.white : Palette.pencil)
+                .frame(width: 40, height: 40)
+                .background(Circle().fill(isOn ? Palette.blue : Palette.card))
+                .overlay(Circle().stroke(Palette.pencil.opacity(isOn ? 0 : 0.35), lineWidth: 1))
+                .shadow(color: .black.opacity(0.10), radius: 4, y: 2)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .help("\(help): \(isOn ? "on" : "off")")
     }
 }

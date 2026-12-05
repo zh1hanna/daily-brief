@@ -184,6 +184,10 @@ struct SlicedTomato: View {
     var size: CGFloat
     /// Blur relative to size; the menu bar uses a little less so the pockets still show.
     var softness: CGFloat = 0.07
+    var stemAngle: Double = 10
+    /// Where the stem sits, relative to size (on the rim, like the slice's top edge).
+    var stem = CGPoint(x: 0.04, y: -0.4)
+    var stemScale: CGFloat = 0.3
 
     private static let flesh = Color(red: 0.94, green: 0.49, blue: 0.42)
     private static let jelly = Color(red: 0.99, green: 0.76, blue: 0.68)
@@ -191,6 +195,19 @@ struct SlicedTomato: View {
     private static let seed = Color(red: 1.0, green: 0.93, blue: 0.82)
 
     var body: some View {
+        ZStack {
+            slice
+            Calyx()
+                .fill(Palette.leaf.opacity(0.9))
+                .frame(width: size * stemScale, height: size * stemScale)
+                .rotationEffect(.degrees(stemAngle))
+                .blur(radius: max(0.4, size * 0.006))
+                .offset(x: size * stem.x, y: size * stem.y)
+        }
+        .frame(width: size, height: size)
+    }
+
+    private var slice: some View {
         ZStack {
             Circle()
                 .fill(RadialGradient(
@@ -210,7 +227,7 @@ struct SlicedTomato: View {
                         }
                     )
                     .offset(y: -size * 0.21)
-                    .rotationEffect(.degrees(Double(i) * 120))
+                    .rotationEffect(.degrees(Double(i) * 120 + 60))  // a wall (not a pocket) under the stem
             }
             Circle()
                 .fill(Self.core)

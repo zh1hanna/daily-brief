@@ -16,6 +16,8 @@ It also has:
 - Settings and task lists saved between launches
 - Shortcuts: **Space** pause/resume (on the timer screen), **⌘P** pause/resume, **⌘]** skip, **⌘R** restart block, **⌘.** end session, **⌘L** study log
 
+Controls are mostly icons, and every one shows a tooltip when you hover over it.
+
 The timer counts down to a fixed end time instead of counting ticks, so it stays accurate if the Mac sleeps or the app is in the background.
 
 ## Requirements

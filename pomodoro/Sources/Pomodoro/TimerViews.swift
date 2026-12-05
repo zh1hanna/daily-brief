@@ -10,34 +10,29 @@ struct RunningView: View {
         VStack(spacing: 14) {
             if let seg = engine.current {
                 HStack {
+                    Button { engine.stop() } label: { Image(systemName: "xmark") }
+                        .buttonStyle(RoundPaperButtonStyle(size: 30))
+                        .help("End session")
+                    Spacer()
                     KindTag(kind: seg.kind)
                     Spacer()
                     TodayChip()
                 }
-                .padding(.top, 34)
+                .padding(.top, 32)
 
                 TimerFace(segment: seg)
 
                 controls(for: seg)
 
-                Text("wrapping up around \(formatTimeOfDay(Date().addingTimeInterval(engine.planRemaining)).lowercased())")
+                Text("ends \(formatTimeOfDay(Date().addingTimeInterval(engine.planRemaining)).lowercased())")
                     .font(.hand(15))
                     .foregroundStyle(Palette.pencil)
+                    .help("When the whole session finishes")
 
-                VStack(alignment: .leading, spacing: 8) {
-                    HandTitle(text: "todo", color: Palette.blue)
-                    SegmentList()
-                }
-                .paperCard(tilt: 0.6)
-                .frame(maxHeight: .infinity)
-
-                Button { engine.stop() } label: {
-                    Text("end session").underline()
-                }
-                .buttonStyle(.plain)
-                .font(.hand(14))
-                .foregroundStyle(Palette.pencil)
-                .padding(.bottom, 14)
+                SegmentList()
+                    .paperCard(tilt: 0.6)
+                    .frame(maxHeight: .infinity)
+                    .padding(.bottom, 20)
             }
         }
         .padding(.horizontal, 26)
@@ -57,13 +52,13 @@ struct RunningView: View {
             }
             .buttonStyle(RoundPaperButtonStyle(size: 70, fill: seg.kind.color, foreground: .white))
             .keyboardShortcut(.space, modifiers: [])
-            .help(engine.state == .running ? "Pause (Space)" : (engine.currentIsFresh ? "Start (Space)" : "Resume (Space)"))
+            .help(engine.state == .running ? "Pause (Space)" : "Start (Space)")
 
             Button { engine.skip() } label: {
                 Image(systemName: seg.kind == .task ? "checkmark" : "forward.end.fill")
             }
             .buttonStyle(RoundPaperButtonStyle(size: 44))
-            .help(seg.kind == .task ? "Mark done and move on" : "Skip to next block")
+            .help(seg.kind == .task ? "Done, next task" : "Skip to next")
         }
     }
 }
@@ -89,13 +84,13 @@ private struct TimerFace: View {
 
     var body: some View {
         ZStack {
-            BlurryTomato(
-                size: 190,
-                color: segment.kind.color,
-                showsStem: !segment.kind.isBreak,
-                stemAngle: 12,
-                stem: CGPoint(x: 0.05, y: -0.4)
-            )
+            Group {
+                if segment.kind.isBreak {
+                    SlicedTomato(size: 190)
+                } else {
+                    BlurryTomato(size: 190, stemAngle: 12, stem: CGPoint(x: 0.05, y: -0.4))
+                }
+            }
             .opacity(0.5)
 
             ProgressRing(progress: engine.progress, color: segment.kind.color)
@@ -188,33 +183,30 @@ struct SegmentList: View {
 struct FinishedView: View {
     @EnvironmentObject var store: AppStore
     @EnvironmentObject var engine: TimerEngine
+    @EnvironmentObject var stats: StatsStore
 
     var body: some View {
         VStack(spacing: 14) {
             Spacer()
             ZStack {
                 BlurryTomato(size: 120, stemAngle: 10).offset(x: -40, y: 10)
-                BlurryTomato(size: 78, stemAngle: -30).offset(x: 58, y: -28).opacity(0.85)
+                SlicedTomato(size: 78).offset(x: 58, y: -28).opacity(0.85)
                 BlurryTomato(size: 48, stemAngle: 50).offset(x: 46, y: 52).opacity(0.75)
             }
             .frame(height: 180)
 
-            VStack(spacing: 6) {
-                Text("all done!").font(.hand(40, bold: true))
-                Text(summary)
-                    .font(.hand(16))
-                    .foregroundStyle(Palette.pencil)
-                    .multilineTextAlignment(.center)
-            }
-            .paperCard(tilt: -1.2, alignment: .center)
-            .padding(.horizontal, 56)
+            Text("all done!").font(.hand(40, bold: true))
+            Label(formatDuration(stats.today.focusSeconds), systemImage: "book.closed.fill")
+                .font(.hand(18))
+                .foregroundStyle(Palette.pencil)
+                .help("Studied today")
 
             Spacer()
 
             HStack(spacing: 14) {
-                Button("back to setup") { engine.stop() }
+                Button { engine.stop() } label: { Label("back", systemImage: "chevron.left") }
                     .buttonStyle(StickerButtonStyle(color: Palette.card, foreground: Palette.ink))
-                Button("run it again") { store.start() }
+                Button { store.start() } label: { Label("again", systemImage: "arrow.counterclockwise") }
                     .buttonStyle(StickerButtonStyle())
                     .keyboardShortcut(.defaultAction)
             }
@@ -222,10 +214,5 @@ struct FinishedView: View {
             .padding(.bottom, 28)
         }
         .frame(maxWidth: .infinity)
-    }
-
-    private var summary: String {
-        let today = store.stats.today
-        return "you've studied \(formatDuration(today.focusSeconds)) today\nand finished \(today.blocksDone) \(today.blocksDone == 1 ? "block" : "blocks")"
     }
 }

@@ -123,7 +123,7 @@ struct DayEntry: Identifiable {
 
 // MARK: - Views
 
-/// Small sticky-note button showing today's totals; opens the study log.
+/// Small sticky note with today's study time; opens the study log.
 struct TodayChip: View {
     @EnvironmentObject var store: AppStore
     @EnvironmentObject var stats: StatsStore
@@ -133,9 +133,9 @@ struct TodayChip: View {
             HStack(spacing: 5) {
                 Image(systemName: "book.closed.fill")
                     .foregroundStyle(Palette.tomato)
-                Text("today · \(formatDuration(stats.today.focusSeconds)) · \(stats.today.blocksDone) done")
+                Text(formatDuration(stats.today.focusSeconds))
             }
-            .font(.hand(14))
+            .font(.hand(15, bold: true))
             .foregroundStyle(Palette.ink.opacity(0.85))
             .padding(.horizontal, 10)
             .padding(.vertical, 4)
@@ -149,7 +149,7 @@ struct TodayChip: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help("Open your study log (⌘L)")
+        .help("Studied today · open study log (⌘L)")
     }
 }
 
@@ -160,46 +160,47 @@ struct StatsView: View {
 
     var body: some View {
         let today = stats.today
+        let weekTotal = stats.lastSevenDays.reduce(0) { $0 + $1.stats.focusSeconds }
         ZStack {
             BlurryBackdrop().equatable()
 
             ScrollView {
-                VStack(spacing: 30) {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text("my study log").font(.hand(28, bold: true))
+                VStack(spacing: 26) {
+                    HStack {
+                        Text("study log").font(.hand(28, bold: true))
                         Spacer()
-                        Button("done") { dismiss() }
-                            .buttonStyle(StickerButtonStyle(color: Palette.card, foreground: Palette.ink))
-                            .frame(width: 100)
+                        Button { confirmingReset = true } label: { Image(systemName: "trash") }
+                            .buttonStyle(RoundPaperButtonStyle(size: 32))
+                            .help("Clear today")
+                        Button { dismiss() } label: { Image(systemName: "xmark") }
+                            .buttonStyle(RoundPaperButtonStyle(size: 32))
                             .keyboardShortcut(.cancelAction)
+                            .help("Close")
                     }
 
                     // Today
                     VStack(alignment: .leading, spacing: 14) {
                         HandTitle(text: "today")
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text(formatDuration(today.focusSeconds))
-                                .font(.hand(46, bold: true))
-                            Text("time studied")
-                                .font(.hand(15))
-                                .foregroundStyle(Palette.pencil)
-                        }
+                        Text(formatDuration(today.focusSeconds))
+                            .font(.hand(46, bold: true))
+                            .help("Time studied today")
                         HStack(spacing: 12) {
-                            MiniStat(value: "\(today.pomodorosDone)", label: "pomodoros", tilt: -2)
-                            MiniStat(value: "\(today.tasksDone.count)", label: "tasks done", tilt: 1.5)
-                            MiniStat(value: "\(stats.streak)", label: "day streak", tilt: -1)
+                            MiniStat(value: today.pomodorosDone, help: "Pomodoros finished", tilt: -2) {
+                                BlurryTomato(size: 20, stemAngle: 10)
+                            }
+                            MiniStat(value: today.tasksDone.count, help: "Tasks finished", tilt: 1.5) {
+                                Image(systemName: "checkmark").font(.system(size: 15, weight: .heavy)).foregroundStyle(Palette.tomato)
+                            }
+                            MiniStat(value: stats.streak, help: "Days in a row you've studied", tilt: -1) {
+                                Image(systemName: "flame.fill").font(.system(size: 16)).foregroundStyle(Palette.tomato)
+                            }
                         }
                     }
                     .paperCard(tilt: -0.7)
 
                     // Tasks finished today
-                    VStack(alignment: .leading, spacing: 8) {
-                        HandTitle(text: "crossed off")
-                        if today.tasksDone.isEmpty {
-                            Text("no tasks finished yet today. they'll show up here as you go.")
-                                .font(.hand(15))
-                                .foregroundStyle(Palette.pencil)
-                        } else {
+                    if !today.tasksDone.isEmpty {
+                        VStack(alignment: .leading, spacing: 8) {
                             ForEach(Array(today.tasksDone.enumerated()), id: \.offset) { _, name in
                                 HStack(spacing: 8) {
                                     Image(systemName: "checkmark")
@@ -211,28 +212,21 @@ struct StatsView: View {
                                 .font(.hand(16))
                             }
                         }
+                        .paperCard(tilt: 0.8)
                     }
-                    .paperCard(tilt: 0.8)
 
                     // Week
                     VStack(alignment: .leading, spacing: 12) {
-                        HandTitle(text: "this week", color: Palette.blue)
+                        HStack {
+                            HandTitle(text: "this week", color: Palette.blue)
+                            Spacer()
+                            Text(formatDuration(weekTotal))
+                                .font(.hand(17, bold: true))
+                                .help("Studied in the last 7 days")
+                        }
                         WeekChart(days: stats.lastSevenDays)
-                        let weekTotal = stats.lastSevenDays.reduce(0) { $0 + $1.stats.focusSeconds }
-                        Text("\(formatDuration(weekTotal)) studied in the last 7 days")
-                            .font(.hand(15))
-                            .foregroundStyle(Palette.pencil)
                     }
                     .paperCard(tilt: -0.5)
-
-                    Button {
-                        confirmingReset = true
-                    } label: {
-                        Text("reset today").underline()
-                    }
-                    .buttonStyle(.plain)
-                    .font(.hand(13))
-                    .foregroundStyle(Palette.pencil)
                 }
                 .padding(.horizontal, 26)
                 .padding(.vertical, 26)
@@ -248,18 +242,27 @@ struct StatsView: View {
     }
 }
 
-private struct MiniStat: View {
-    let value: String
-    let label: String
+/// A number with an icon on a small sticky note; hover for what it counts.
+private struct MiniStat<Icon: View>: View {
+    let value: Int
+    let help: String
     let tilt: Double
+    let icon: Icon
+
+    init(value: Int, help: String, tilt: Double, @ViewBuilder icon: () -> Icon) {
+        self.value = value
+        self.help = help
+        self.tilt = tilt
+        self.icon = icon()
+    }
 
     var body: some View {
-        VStack(spacing: 0) {
-            Text(value).font(.hand(24, bold: true))
-            Text(label).font(.hand(13)).foregroundStyle(Palette.pencil)
+        HStack(spacing: 8) {
+            icon.frame(width: 22, height: 22)
+            Text("\(value)").font(.hand(24, bold: true))
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 8)
+        .padding(.vertical, 10)
         .background(
             RoundedRectangle(cornerRadius: 3)
                 .fill(Palette.stickyNote)
@@ -267,6 +270,7 @@ private struct MiniStat: View {
                 .shadow(color: .black.opacity(0.08), radius: 4, y: 2)
                 .rotationEffect(.degrees(tilt))
         )
+        .help(help)
     }
 }
 
