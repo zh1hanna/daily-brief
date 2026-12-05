@@ -2,7 +2,7 @@ import CoreText
 import SwiftUI
 
 // A soft scrapbook theme in two colors, tomato red and light blue:
-// a light-blue backdrop with a gentle blurred haze, out-of-focus tomatoes,
+// a light-blue backdrop with a gentle blurred haze,
 // grid-paper cards, pale-blue sticky notes, and handwriting.
 
 enum Palette {
@@ -131,15 +131,6 @@ struct BlurryBackdrop: View, Equatable {
                     .blur(radius: w * 0.17)
                     .position(x: w * 0.5, y: h * 0.42)
 
-                BlurryTomato(size: w * 0.24, stemAngle: -15)
-                    .opacity(0.55)
-                    .position(x: w * 0.92, y: h * 0.10)
-                BlurryTomato(size: w * 0.15, stemAngle: 25)
-                    .opacity(0.7)
-                    .position(x: w * 0.06, y: h * 0.62)
-                BlurryTomato(size: w * 0.11, stemAngle: 40)
-                    .opacity(0.6)
-                    .position(x: w * 0.90, y: h * 0.86)
             }
         }
         .drawingGroup()

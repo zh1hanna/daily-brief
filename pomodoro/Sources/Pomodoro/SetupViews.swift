@@ -73,15 +73,6 @@ struct SetupView: View {
             .padding(.vertical, 16)
             .background(.ultraThinMaterial)
         }
-        .background {
-            // An extra soft tomato in the backdrop, behind the cards, faded like the others.
-            GeometryReader { geo in
-                BlurryTomato(size: geo.size.width * 0.13, stemAngle: 15)
-                    .opacity(0.55)
-                    .position(x: geo.size.width * 0.88, y: geo.size.height * 0.66)
-            }
-            .allowsHitTesting(false)
-        }
     }
 }
 
