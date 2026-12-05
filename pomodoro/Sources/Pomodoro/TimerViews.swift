@@ -25,7 +25,7 @@ struct RunningView: View {
                     .foregroundStyle(Palette.pencil)
 
                 VStack(alignment: .leading, spacing: 8) {
-                    HandTitle(text: "the plan", color: Palette.mist)
+                    HandTitle(text: "the plan", color: Palette.blue)
                     SegmentList()
                 }
                 .paperCard(tilt: 0.6, tape: Palette.tapeYellow, tapeTilt: 4)
@@ -207,7 +207,7 @@ struct FinishedView: View {
                     .foregroundStyle(Palette.pencil)
                     .multilineTextAlignment(.center)
             }
-            .paperCard(tilt: -1.2, tape: Palette.tapePink, alignment: .center)
+            .paperCard(tilt: -1.2, tape: Palette.tapeRed, alignment: .center)
             .padding(.horizontal, 56)
 
             Spacer()

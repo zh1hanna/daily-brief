@@ -6,7 +6,7 @@ struct ContentView: View {
 
     var body: some View {
         ZStack {
-            BlurryBackdrop(mood: mood).equatable()
+            BlurryBackdrop().equatable()
 
             switch engine.state {
             case .idle: SetupView()
@@ -27,11 +27,6 @@ struct ContentView: View {
         .frame(minWidth: 460, idealWidth: 480, minHeight: 640, idealHeight: 680)
         .foregroundStyle(Palette.ink)
         .preferredColorScheme(.light)
-    }
-
-    private var mood: BlurryBackdrop.Mood {
-        guard engine.isActive, let kind = engine.current?.kind else { return .focus }
-        return kind.isBreak ? .rest : .focus
     }
 }
 
@@ -115,7 +110,7 @@ struct ModeTabs: View {
                         )
                         .overlay(alignment: .top) {
                             if on {
-                                WashiTape(color: mode == .classic ? Palette.tapePink : Palette.tapeBlue)
+                                WashiTape(color: mode == .classic ? Palette.tapeRed : Palette.tapeBlue)
                                     .frame(width: 50, height: 14)
                                     .rotationEffect(.degrees(mode == .classic ? -6 : 5))
                                     .offset(y: -8)
@@ -146,10 +141,10 @@ struct ClassicSetupView: View {
                     NumberStepper(value: $store.classic.longBreakMinutes, range: 1...90)
                 }
             }
-            .paperCard(tilt: -0.8, tape: Palette.tapePink, tapeTilt: -4)
+            .paperCard(tilt: -0.8, tape: Palette.tapeRed, tapeTilt: -4)
 
             VStack(alignment: .leading, spacing: 12) {
-                HandTitle(text: "rhythm", color: Palette.mist)
+                HandTitle(text: "rhythm", color: Palette.blue)
                 LabeledRow("focus sessions") {
                     NumberStepper(value: $store.classic.totalSessions, range: 1...16, unit: nil)
                 }
@@ -211,7 +206,7 @@ struct TaskPlanView: View {
             .paperCard(tilt: -0.6, tape: Palette.tapeYellow, tapeTilt: -3)
 
             VStack(alignment: .leading, spacing: 12) {
-                HandTitle(text: "breaks", color: Palette.sage)
+                HandTitle(text: "breaks", color: Palette.blue)
                 Toggle("take a break between tasks", isOn: $store.taskPlan.breaksBetweenTasks)
                     .toggleStyle(ScrapCheckbox())
                 if store.taskPlan.breaksBetweenTasks {
@@ -220,7 +215,7 @@ struct TaskPlanView: View {
                     }
                 }
             }
-            .paperCard(tilt: 0.8, tape: Palette.tapeGreen, tapeTilt: 4)
+            .paperCard(tilt: 0.8, tape: Palette.tapeBlue, tapeTilt: 4)
         }
     }
 

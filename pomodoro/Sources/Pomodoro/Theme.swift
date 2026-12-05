@@ -1,17 +1,19 @@
 import SwiftUI
 
-// A soft, blurred-gradient scrapbook theme: pale sky backdrop with a blush glow,
-// out-of-focus tomatoes, grid-paper cards held on with washi tape, and handwriting.
+// A soft scrapbook theme in three colors (tomato red, light blue, light yellow):
+// a light-blue backdrop with a gentle blurred haze, out-of-focus tomatoes,
+// grid-paper cards held on with washi tape, yellow sticky notes, and handwriting.
 
 enum Palette {
     static let sky = Color(red: 0.84, green: 0.90, blue: 0.95)
-    static let blush = Color(red: 0.95, green: 0.75, blue: 0.71)
-    static let restGlow = Color(red: 0.79, green: 0.90, blue: 0.85)
+    /// A lighter blue haze blurred into the backdrop so it isn't flat.
+    static let haze = Color(red: 0.93, green: 0.96, blue: 0.99)
 
     static let tomato = Color(red: 0.91, green: 0.42, blue: 0.36)
+    /// Tomato stems only.
     static let leaf = Color(red: 0.24, green: 0.55, blue: 0.33)
-    static let sage = Color(red: 0.47, green: 0.70, blue: 0.56)
-    static let mist = Color(red: 0.50, green: 0.65, blue: 0.84)
+    /// Breaks, and blue accents. Deeper than `sky` so it reads on white paper.
+    static let blue = Color(red: 0.42, green: 0.60, blue: 0.82)
 
     static let card = Color(red: 0.995, green: 0.993, blue: 0.988)
     static let stickyNote = Color(red: 1.0, green: 0.965, blue: 0.85)
@@ -19,10 +21,9 @@ enum Palette {
     static let ink = Color(red: 0.31, green: 0.27, blue: 0.27)
     static let pencil = Color(red: 0.56, green: 0.52, blue: 0.51)
 
-    static let tapePink = Color(red: 0.96, green: 0.70, blue: 0.68)
+    static let tapeRed = Color(red: 0.94, green: 0.58, blue: 0.53)
     static let tapeBlue = Color(red: 0.68, green: 0.80, blue: 0.93)
     static let tapeYellow = Color(red: 0.98, green: 0.86, blue: 0.56)
-    static let tapeGreen = Color(red: 0.70, green: 0.85, blue: 0.72)
 }
 
 extension Font {
@@ -45,8 +46,7 @@ extension SegmentKind {
     var color: Color {
         switch self {
         case .focus, .task: return Palette.tomato
-        case .shortBreak: return Palette.sage
-        case .longBreak: return Palette.mist
+        case .shortBreak, .longBreak: return Palette.blue
         }
     }
 
@@ -63,16 +63,13 @@ extension SegmentKind {
 // MARK: - Backdrop
 
 struct BlurryBackdrop: View, Equatable {
-    enum Mood { case focus, rest }
-    var mood: Mood
-
     var body: some View {
         GeometryReader { geo in
             let w = geo.size.width, h = geo.size.height
             ZStack {
                 Palette.sky
                 Circle()
-                    .fill(mood == .focus ? Palette.blush : Palette.restGlow)
+                    .fill(Palette.haze)
                     .frame(width: w * 1.05, height: w * 1.05)
                     .blur(radius: w * 0.17)
                     .position(x: w * 0.5, y: h * 0.42)
@@ -88,7 +85,6 @@ struct BlurryBackdrop: View, Equatable {
                     .position(x: w * 0.90, y: h * 0.86)
             }
         }
-        .animation(.easeInOut(duration: 1.4), value: mood)
         .drawingGroup()
         .ignoresSafeArea()
     }
@@ -212,7 +208,7 @@ struct WashiTape: View {
 
 struct PaperCard: ViewModifier {
     var tilt: Double = 0
-    var tape: Color? = Palette.tapePink
+    var tape: Color? = Palette.tapeRed
     var tapeTilt: Double = -3
     var fill: Color = Palette.card
     var grid = true
@@ -247,7 +243,7 @@ struct PaperCard: ViewModifier {
 extension View {
     func paperCard(
         tilt: Double = 0,
-        tape: Color? = Palette.tapePink,
+        tape: Color? = Palette.tapeRed,
         tapeTilt: Double = -3,
         fill: Color = Palette.card,
         grid: Bool = true,

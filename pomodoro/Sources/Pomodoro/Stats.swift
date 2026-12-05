@@ -160,7 +160,7 @@ struct StatsView: View {
     var body: some View {
         let today = stats.today
         ZStack {
-            BlurryBackdrop(mood: .focus).equatable()
+            BlurryBackdrop().equatable()
 
             ScrollView {
                 VStack(spacing: 30) {
@@ -189,11 +189,11 @@ struct StatsView: View {
                             MiniStat(value: "\(stats.streak)", label: "day streak", tilt: -1)
                         }
                     }
-                    .paperCard(tilt: -0.7, tape: Palette.tapePink, tapeTilt: -4)
+                    .paperCard(tilt: -0.7, tape: Palette.tapeRed, tapeTilt: -4)
 
                     // Tasks finished today
                     VStack(alignment: .leading, spacing: 8) {
-                        HandTitle(text: "crossed off", color: Palette.sage)
+                        HandTitle(text: "crossed off")
                         if today.tasksDone.isEmpty {
                             Text("no tasks finished yet today. they'll show up here as you go.")
                                 .font(.hand(15))
@@ -211,11 +211,11 @@ struct StatsView: View {
                             }
                         }
                     }
-                    .paperCard(tilt: 0.8, tape: Palette.tapeGreen, tapeTilt: 3)
+                    .paperCard(tilt: 0.8, tape: Palette.tapeBlue, tapeTilt: 3)
 
                     // Week
                     VStack(alignment: .leading, spacing: 12) {
-                        HandTitle(text: "this week", color: Palette.mist)
+                        HandTitle(text: "this week", color: Palette.blue)
                         WeekChart(days: stats.lastSevenDays)
                         let weekTotal = stats.lastSevenDays.reduce(0) { $0 + $1.stats.focusSeconds }
                         Text("\(formatDuration(weekTotal)) studied in the last 7 days")
