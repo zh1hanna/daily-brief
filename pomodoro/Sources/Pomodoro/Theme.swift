@@ -1,9 +1,9 @@
 import CoreText
 import SwiftUI
 
-// A soft scrapbook theme in three colors (tomato red, light blue, light yellow):
+// A soft scrapbook theme in two colors, tomato red and light blue:
 // a light-blue backdrop with a gentle blurred haze, out-of-focus tomatoes,
-// grid-paper cards, yellow sticky notes, and handwriting.
+// grid-paper cards, pale-blue sticky notes, and handwriting.
 
 enum Palette {
     static let sky = Color(red: 0.84, green: 0.90, blue: 0.95)
@@ -17,7 +17,9 @@ enum Palette {
     static let blue = Color(red: 0.42, green: 0.60, blue: 0.82)
 
     static let card = Color(red: 0.995, green: 0.993, blue: 0.988)
-    static let stickyNote = Color(red: 1.0, green: 0.965, blue: 0.85)
+    /// Pale blue sticky notes, lighter than the background.
+    static let stickyNote = Color(red: 0.90, green: 0.94, blue: 0.99)
+    static let noteEdge = Color(red: 0.42, green: 0.60, blue: 0.82).opacity(0.35)
     static let grid = Color(red: 0.78, green: 0.85, blue: 0.93)
     static let ink = Color(red: 0.31, green: 0.27, blue: 0.27)
     static let pencil = Color(red: 0.56, green: 0.52, blue: 0.51)
@@ -202,6 +204,10 @@ struct PaperCard: ViewModifier {
                     if grid { GridPaper() }
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 3, style: .continuous)
+                        .stroke(fill == Palette.stickyNote ? Palette.noteEdge : .clear, lineWidth: 1)
+                )
                 .shadow(color: .black.opacity(0.10), radius: 8, x: 0, y: 4)
                 .rotationEffect(.degrees(tilt))
             )

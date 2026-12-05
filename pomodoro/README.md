@@ -5,7 +5,7 @@ A small native SwiftUI Pomodoro timer for macOS 13 (Ventura) and later. It has t
 - **Classic Pomodoro.** Focus / short break / long break. You set the minutes for each, how many focus sessions to run, and how often the long break comes.
 - **Todo.** A list of tasks, each with its own time allotment, run in order, with an optional break of a length you pick between tasks.
 
-**Look:** three colors only: tomato red, light blue and light yellow. A light-blue background with a soft blurred haze, out-of-focus tomatoes, grid-paper cards, yellow sticky notes, and the handwritten font Gaegu (bundled in `Fonts/`, SIL Open Font License). All of it is drawn in code (`Theme.swift`), so there are no image files.
+**Look:** two colors only: tomato red and light blue. A light-blue background with a soft blurred haze, out-of-focus tomatoes, grid-paper cards, pale-blue sticky notes, and the handwritten font Gaegu (bundled in `Fonts/`, SIL Open Font License). All of it is drawn in code (`Theme.swift`), so there are no image files.
 
 **Study log (⌘L):** every day the app records time studied (focus sessions and tasks only, not breaks), pomodoros completed, and the names of tasks you finished. A task counts as finished when its time runs out or when you press ✓ to mark it done early. The log shows today's totals, the tasks crossed off, your day streak, and a 7-day chart (hover a bar for that day's details). Today's numbers are also on a sticky note in the corner of the window and in the menu bar menu.
 

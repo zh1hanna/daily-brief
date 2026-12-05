@@ -142,6 +142,7 @@ struct TodayChip: View {
             .background(
                 RoundedRectangle(cornerRadius: 3)
                     .fill(Palette.stickyNote)
+                    .overlay(RoundedRectangle(cornerRadius: 3).stroke(Palette.noteEdge, lineWidth: 1))
                     .shadow(color: .black.opacity(0.10), radius: 4, y: 2)
                     .rotationEffect(.degrees(1.5))
             )
@@ -262,6 +263,7 @@ private struct MiniStat: View {
         .background(
             RoundedRectangle(cornerRadius: 3)
                 .fill(Palette.stickyNote)
+                .overlay(RoundedRectangle(cornerRadius: 3).stroke(Palette.noteEdge, lineWidth: 1))
                 .shadow(color: .black.opacity(0.08), radius: 4, y: 2)
                 .rotationEffect(.degrees(tilt))
         )
