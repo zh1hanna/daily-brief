@@ -73,6 +73,15 @@ struct SetupView: View {
             .padding(.vertical, 16)
             .background(.ultraThinMaterial)
         }
+        .background {
+            // An extra soft tomato in the backdrop, behind the cards, faded like the others.
+            GeometryReader { geo in
+                BlurryTomato(size: geo.size.width * 0.13, stemAngle: 15)
+                    .opacity(0.55)
+                    .position(x: geo.size.width * 0.88, y: geo.size.height * 0.66)
+            }
+            .allowsHitTesting(false)
+        }
     }
 }
 
@@ -339,11 +348,6 @@ struct PlanSummaryNote: View {
             .font(.hand(15))
         }
         .paperCard(tilt: 1.2, fill: Palette.stickyNote, grid: false)
-        .overlay(alignment: .topTrailing) {
-            BlurryTomato(size: 38, stemAngle: 15)
-                .offset(x: 12, y: -14)
-                .allowsHitTesting(false)
-        }
         .padding(.horizontal, 30)
     }
 }
