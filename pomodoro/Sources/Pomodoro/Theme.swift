@@ -93,8 +93,8 @@ enum FontLoader {
 extension TimerMode {
     var tabLabel: String {
         switch self {
-        case .classic: return "🍅 classic"
-        case .tasks: return "✏️ todo"
+        case .classic: return "classic"
+        case .tasks: return "todo"
         }
     }
 }
