@@ -7,88 +7,136 @@ struct RunningView: View {
     @EnvironmentObject var engine: TimerEngine
 
     var body: some View {
-        VStack(spacing: 18) {
+        VStack(spacing: 14) {
             if let seg = engine.current {
-                Label(seg.kind.badge, systemImage: seg.kind.symbol)
-                    .font(.callout.weight(.semibold))
-                    .foregroundStyle(seg.kind.color)
-                    .padding(.top, 24)
-
-                ZStack {
-                    ProgressRing(progress: engine.progress, color: seg.kind.color)
-                    VStack(spacing: 6) {
-                        Text(formatClock(engine.remaining))
-                            .font(.system(size: 58, weight: .light, design: .rounded))
-                            .monospacedDigit()
-                        Text(seg.title)
-                            .font(.title3)
-                            .multilineTextAlignment(.center)
-                            .lineLimit(2)
-                            .frame(maxWidth: 190)
-                    }
+                HStack {
+                    KindTag(kind: seg.kind)
+                    Spacer()
+                    TodayChip()
                 }
-                .frame(width: 250, height: 250)
-                .opacity(engine.state == .paused ? 0.65 : 1)
+                .padding(.top, 34)
 
-                controls(color: seg.kind.color)
+                TimerFace(segment: seg)
 
-                Text("Plan finishes around \(formatTimeOfDay(Date().addingTimeInterval(engine.planRemaining)))")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
+                controls(for: seg)
 
-                SegmentList()
+                Text("wrapping up around \(formatTimeOfDay(Date().addingTimeInterval(engine.planRemaining)).lowercased())")
+                    .font(.hand(15))
+                    .foregroundStyle(Palette.pencil)
 
-                Button("End Session", role: .destructive) { engine.stop() }
-                    .buttonStyle(.borderless)
-                    .padding(.bottom, 16)
+                VStack(alignment: .leading, spacing: 8) {
+                    HandTitle(text: "the plan", color: Palette.mist)
+                    SegmentList()
+                }
+                .paperCard(tilt: 0.6, tape: Palette.tapeYellow, tapeTilt: 4)
+                .frame(maxHeight: .infinity)
+
+                Button { engine.stop() } label: {
+                    Text("end session").underline()
+                }
+                .buttonStyle(.plain)
+                .font(.hand(14))
+                .foregroundStyle(Palette.pencil)
+                .padding(.bottom, 14)
             }
         }
-        .padding(.horizontal, 24)
+        .padding(.horizontal, 26)
     }
 
-    private func controls(color: Color) -> some View {
-        HStack(spacing: 28) {
+    private func controls(for seg: Segment) -> some View {
+        HStack(spacing: 26) {
             Button { engine.restartSegment() } label: {
-                Image(systemName: "arrow.counterclockwise").font(.title2)
+                Image(systemName: "arrow.counterclockwise")
             }
+            .buttonStyle(RoundPaperButtonStyle(size: 44))
             .help("Restart this block")
 
             Button { engine.toggle() } label: {
                 Image(systemName: engine.state == .running ? "pause.fill" : "play.fill")
-                    .font(.title)
-                    .frame(width: 64, height: 64)
-                    .background(Circle().fill(color))
-                    .foregroundStyle(.white)
+                    .font(.system(size: 24, weight: .bold))
             }
+            .buttonStyle(RoundPaperButtonStyle(size: 70, fill: seg.kind.color, foreground: .white))
             .keyboardShortcut(.space, modifiers: [])
             .help(engine.state == .running ? "Pause (Space)" : (engine.currentIsFresh ? "Start (Space)" : "Resume (Space)"))
 
             Button { engine.skip() } label: {
-                Image(systemName: "forward.end.fill").font(.title2)
+                Image(systemName: seg.kind == .task ? "checkmark" : "forward.end.fill")
             }
-            .help("Skip to next block")
+            .buttonStyle(RoundPaperButtonStyle(size: 44))
+            .help(seg.kind == .task ? "Mark done and move on" : "Skip to next block")
         }
-        .buttonStyle(.plain)
     }
 }
 
+private struct KindTag: View {
+    let kind: SegmentKind
+
+    var body: some View {
+        Label(kind.badge.lowercased(), systemImage: kind.symbol)
+            .font(.hand(15, bold: true))
+            .foregroundStyle(kind.color)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 4)
+            .background(Capsule().fill(Palette.card.opacity(0.85)))
+            .overlay(Capsule().stroke(kind.color.opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
+            .rotationEffect(.degrees(-2))
+    }
+}
+
+private struct TimerFace: View {
+    @EnvironmentObject var engine: TimerEngine
+    let segment: Segment
+
+    var body: some View {
+        ZStack {
+            BlurryTomato(
+                size: 190,
+                color: segment.kind.color,
+                showsStem: !segment.kind.isBreak,
+                stemAngle: 12,
+                stem: CGPoint(x: 0.05, y: -0.4)
+            )
+            .opacity(0.5)
+
+            ProgressRing(progress: engine.progress, color: segment.kind.color)
+                .frame(width: 250, height: 250)
+
+            VStack(spacing: 2) {
+                Text(formatClock(engine.remaining))
+                    .font(.system(size: 56, weight: .light, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(Palette.ink)
+                Text(segment.title)
+                    .font(.hand(18))
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .frame(maxWidth: 170)
+            }
+        }
+        .frame(width: 260, height: 260)
+        .opacity(engine.state == .paused ? 0.7 : 1)
+    }
+}
+
+/// A stitched track with a soft progress stroke.
 struct ProgressRing: View {
     let progress: Double
     let color: Color
 
     var body: some View {
         ZStack {
-            Circle().stroke(color.opacity(0.15), lineWidth: 14)
+            Circle()
+                .stroke(color.opacity(0.45), style: StrokeStyle(lineWidth: 1.5, dash: [4, 5]))
             Circle()
                 .trim(from: 0, to: progress)
-                .stroke(color, style: StrokeStyle(lineWidth: 14, lineCap: .round))
+                .stroke(color.opacity(0.85), style: StrokeStyle(lineWidth: 10, lineCap: .round))
                 .rotationEffect(.degrees(-90))
                 .animation(.linear(duration: 0.25), value: progress)
         }
     }
 }
 
-/// The whole plan, with finished blocks checked off and the current one highlighted.
+/// The whole plan, finished blocks crossed off and the current one highlighted.
 struct SegmentList: View {
     @EnvironmentObject var engine: TimerEngine
 
@@ -101,9 +149,8 @@ struct SegmentList: View {
                             .id(seg.id)
                     }
                 }
-                .padding(6)
             }
-            .background(RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(0.04)))
+            .scrollIndicators(.hidden)
             .onAppear { scroll(proxy) }
             .onChange(of: engine.index) { _ in scroll(proxy) }
         }
@@ -116,23 +163,23 @@ struct SegmentList: View {
 
     private func row(_ seg: Segment, done: Bool, current: Bool) -> some View {
         HStack {
-            Image(systemName: done ? "checkmark.circle.fill" : seg.kind.symbol)
-                .foregroundStyle(done ? Color.secondary : seg.kind.color)
+            Image(systemName: done ? "checkmark" : seg.kind.symbol)
+                .font(.system(size: 12, weight: done ? .heavy : .regular))
+                .foregroundStyle(done ? Palette.tomato : seg.kind.color)
                 .frame(width: 20)
             Text(seg.title)
-                .strikethrough(done)
-                .foregroundStyle(done ? .secondary : .primary)
+                .strikethrough(done, color: Palette.pencil)
+                .foregroundStyle(done ? Palette.pencil : Palette.ink)
             Spacer()
             Text(formatDuration(seg.duration))
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Palette.pencil)
         }
-        .font(current ? .body.weight(.semibold) : .body)
-        .padding(.vertical, 5)
+        .font(.hand(15, bold: current))
+        .padding(.vertical, 3)
         .padding(.horizontal, 8)
         .background(
-            RoundedRectangle(cornerRadius: 6)
-                .fill(current ? seg.kind.color.opacity(0.14) : Color.clear)
+            Capsule()
+                .fill(current ? seg.kind.color.opacity(0.22) : Color.clear)
         )
     }
 }
@@ -144,34 +191,43 @@ struct FinishedView: View {
     @EnvironmentObject var engine: TimerEngine
 
     var body: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: 14) {
             Spacer()
-            Image(systemName: "checkmark.seal.fill")
-                .font(.system(size: 72))
-                .foregroundStyle(Color.tomato)
-            Text("All done!").font(.largeTitle.weight(.semibold))
-            Text(summary)
-                .foregroundStyle(.secondary)
+            ZStack {
+                BlurryTomato(size: 120, stemAngle: 10).offset(x: -40, y: 10)
+                BlurryTomato(size: 78, stemAngle: -30).offset(x: 58, y: -28).opacity(0.85)
+                BlurryTomato(size: 48, stemAngle: 50).offset(x: 46, y: 52).opacity(0.75)
+            }
+            .frame(height: 180)
+
+            VStack(spacing: 6) {
+                Text("all done!").font(.hand(40, bold: true))
+                Text(summary)
+                    .font(.hand(16))
+                    .foregroundStyle(Palette.pencil)
+                    .multilineTextAlignment(.center)
+            }
+            .paperCard(tilt: -1.2, tape: Palette.tapePink, alignment: .center)
+            .padding(.horizontal, 56)
+
             Spacer()
-            HStack {
-                Button("Back to Setup") { engine.stop() }
-                    .controlSize(.large)
-                Button("Run Again") { store.start() }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.tomato)
-                    .controlSize(.large)
+
+            HStack(spacing: 14) {
+                Button("back to setup") { engine.stop() }
+                    .buttonStyle(StickerButtonStyle(color: Palette.card, foreground: Palette.ink))
+                Button("run it again") { store.start() }
+                    .buttonStyle(StickerButtonStyle())
                     .keyboardShortcut(.defaultAction)
             }
+            .padding(.horizontal, 26)
             .padding(.bottom, 28)
         }
         .frame(maxWidth: .infinity)
     }
 
     private var summary: String {
-        let focused = engine.segments.filter { !$0.kind.isBreak }
-        let minutes = focused.reduce(0) { $0 + $1.duration }
-        let noun = focused.count == 1 ? "block" : "blocks"
-        return "\(focused.count) \(noun) · \(formatDuration(minutes)) of focus time"
+        let today = store.stats.today
+        return "you've studied \(formatDuration(today.focusSeconds)) today\nand finished \(today.blocksDone) \(today.blocksDone == 1 ? "block" : "blocks")"
     }
 }
 
@@ -194,6 +250,7 @@ struct MenuBarLabel: View {
 
 struct MenuBarContent: View {
     @EnvironmentObject var store: AppStore
+    @EnvironmentObject var stats: StatsStore
     @ObservedObject var engine: TimerEngine
     @Environment(\.openWindow) private var openWindow
 
@@ -205,12 +262,19 @@ struct MenuBarContent: View {
             }
             Divider()
             Button(engine.state == .running ? "Pause" : (engine.currentIsFresh ? "Start" : "Resume")) { engine.toggle() }
-            Button("Skip to Next") { engine.skip() }
+            Button(seg.kind == .task ? "Mark Done & Move On" : "Skip to Next") { engine.skip() }
             Button("End Session") { engine.stop() }
         } else {
             Button("Start Classic Pomodoro") { store.start(.classic) }
             Button("Start Task Plan") { store.start(.tasks) }
                 .disabled(store.taskPlan.segments().isEmpty)
+        }
+        Divider()
+        Text("Today: \(formatDuration(stats.today.focusSeconds)) studied · \(stats.today.pomodorosDone) pomodoros · \(stats.today.tasksDone.count) tasks")
+        Button("Open Study Log") {
+            store.showingStats = true
+            openWindow(id: "main")
+            NSApp.activate(ignoringOtherApps: true)
         }
         Divider()
         Button("Open Pomodoro Window") {

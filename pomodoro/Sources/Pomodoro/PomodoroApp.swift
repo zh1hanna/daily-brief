@@ -12,7 +12,9 @@ struct PomodoroApp: App {
             ContentView()
                 .environmentObject(store)
                 .environmentObject(store.engine)
+                .environmentObject(store.stats)
         }
+        .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentMinSize)
         .commands {
             CommandMenu("Timer") {
@@ -25,12 +27,16 @@ struct PomodoroApp: App {
                 Divider()
                 Button("End Session") { store.engine.stop() }
                     .keyboardShortcut(".")
+                Divider()
+                Button("Study Log") { store.showingStats = true }
+                    .keyboardShortcut("l")
             }
         }
 
         MenuBarExtra {
             MenuBarContent(engine: store.engine)
                 .environmentObject(store)
+                .environmentObject(store.stats)
         } label: {
             MenuBarLabel(engine: store.engine)
         }

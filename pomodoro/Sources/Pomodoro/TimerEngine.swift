@@ -17,6 +17,10 @@ final class TimerEngine: ObservableObject {
     var autoStartNext = true
     /// Called when a segment runs out (not when it is skipped).
     var onSegmentFinished: ((_ finished: Segment, _ next: Segment?) -> Void)?
+    /// Called as time passes on a running segment, with the seconds just spent in it.
+    var onTimeSpent: ((_ segment: Segment, _ seconds: TimeInterval) -> Void)?
+    /// Called when a segment is completed: it ran out, or a task was marked done early.
+    var onSegmentCompleted: ((_ segment: Segment) -> Void)?
 
     private var endDate: Date?
     private var ticker: Timer?
@@ -82,10 +86,12 @@ final class TimerEngine: ObservableObject {
 
     func skip() {
         guard isActive else { return }
+        if state == .running { updateRemaining() }
         advance(naturally: false)
     }
 
     func stop() {
+        if state == .running { updateRemaining() }  // log the partial block
         stopTicker()
         endDate = nil
         segments = []
@@ -104,7 +110,10 @@ final class TimerEngine: ObservableObject {
 
     private func updateRemaining() {
         guard let endDate else { return }
-        remaining = max(0, endDate.timeIntervalSinceNow)
+        let newRemaining = max(0, endDate.timeIntervalSinceNow)
+        let spent = remaining - newRemaining
+        remaining = newRemaining
+        if spent > 0, let c = current { onTimeSpent?(c, spent) }
     }
 
     private func advance(naturally: Bool) {
@@ -112,6 +121,8 @@ final class TimerEngine: ObservableObject {
         let wasRunning = state == .running
         let upcoming = next
 
+        // Running out the clock completes a block; skipping a task means "done early".
+        if naturally || finished.kind == .task { onSegmentCompleted?(finished) }
         if naturally { onSegmentFinished?(finished, upcoming) }
 
         guard let upcoming else {

@@ -9,7 +9,11 @@ final class AppStore: ObservableObject {
     @Published var autoStartNext: Bool { didSet { engine.autoStartNext = autoStartNext; save() } }
     @Published var playSound: Bool { didSet { save() } }
 
+    /// Shows the study-log sheet.
+    @Published var showingStats = false
+
     let engine = TimerEngine()
+    let stats = StatsStore()
     private let defaults = UserDefaults.standard
 
     init() {
@@ -21,6 +25,12 @@ final class AppStore: ObservableObject {
         playSound = defaults.object(forKey: Keys.sound) as? Bool ?? true
 
         engine.autoStartNext = autoStartNext
+        engine.onTimeSpent = { [weak self] segment, seconds in
+            if !segment.kind.isBreak { self?.stats.addStudyTime(seconds) }
+        }
+        engine.onSegmentCompleted = { [weak self] segment in
+            if !segment.kind.isBreak { self?.stats.recordCompleted(segment) }
+        }
         engine.onSegmentFinished = { [weak self] finished, next in
             self?.announce(finished: finished, next: next)
         }

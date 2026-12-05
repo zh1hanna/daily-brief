@@ -1,0 +1,392 @@
+import SwiftUI
+
+// A soft, blurred-gradient scrapbook theme: pale sky backdrop with a blush glow,
+// out-of-focus tomatoes, grid-paper cards held on with washi tape, and handwriting.
+
+enum Palette {
+    static let sky = Color(red: 0.84, green: 0.90, blue: 0.95)
+    static let blush = Color(red: 0.95, green: 0.75, blue: 0.71)
+    static let restGlow = Color(red: 0.79, green: 0.90, blue: 0.85)
+
+    static let tomato = Color(red: 0.91, green: 0.42, blue: 0.36)
+    static let leaf = Color(red: 0.24, green: 0.55, blue: 0.33)
+    static let sage = Color(red: 0.47, green: 0.70, blue: 0.56)
+    static let mist = Color(red: 0.50, green: 0.65, blue: 0.84)
+
+    static let card = Color(red: 0.995, green: 0.993, blue: 0.988)
+    static let stickyNote = Color(red: 1.0, green: 0.965, blue: 0.85)
+    static let grid = Color(red: 0.78, green: 0.85, blue: 0.93)
+    static let ink = Color(red: 0.31, green: 0.27, blue: 0.27)
+    static let pencil = Color(red: 0.56, green: 0.52, blue: 0.51)
+
+    static let tapePink = Color(red: 0.96, green: 0.70, blue: 0.68)
+    static let tapeBlue = Color(red: 0.68, green: 0.80, blue: 0.93)
+    static let tapeYellow = Color(red: 0.98, green: 0.86, blue: 0.56)
+    static let tapeGreen = Color(red: 0.70, green: 0.85, blue: 0.72)
+}
+
+extension Font {
+    /// Handwritten font (Noteworthy ships with macOS).
+    static func hand(_ size: CGFloat, bold: Bool = false) -> Font {
+        .custom(bold ? "Noteworthy-Bold" : "Noteworthy-Light", size: size)
+    }
+}
+
+extension TimerMode {
+    var tabLabel: String {
+        switch self {
+        case .classic: return "🍅 classic"
+        case .tasks: return "✏️ task plan"
+        }
+    }
+}
+
+extension SegmentKind {
+    var color: Color {
+        switch self {
+        case .focus, .task: return Palette.tomato
+        case .shortBreak: return Palette.sage
+        case .longBreak: return Palette.mist
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .focus: return "brain.head.profile"
+        case .task: return "pencil"
+        case .shortBreak: return "cup.and.saucer.fill"
+        case .longBreak: return "figure.walk"
+        }
+    }
+}
+
+// MARK: - Backdrop
+
+struct BlurryBackdrop: View, Equatable {
+    enum Mood { case focus, rest }
+    var mood: Mood
+
+    var body: some View {
+        GeometryReader { geo in
+            let w = geo.size.width, h = geo.size.height
+            ZStack {
+                Palette.sky
+                Circle()
+                    .fill(mood == .focus ? Palette.blush : Palette.restGlow)
+                    .frame(width: w * 1.05, height: w * 1.05)
+                    .blur(radius: w * 0.17)
+                    .position(x: w * 0.5, y: h * 0.42)
+
+                BlurryTomato(size: w * 0.24, stemAngle: -15)
+                    .opacity(0.55)
+                    .position(x: w * 0.92, y: h * 0.10)
+                BlurryTomato(size: w * 0.15, stemAngle: 25)
+                    .opacity(0.7)
+                    .position(x: w * 0.06, y: h * 0.62)
+                BlurryTomato(size: w * 0.11, stemAngle: 40)
+                    .opacity(0.6)
+                    .position(x: w * 0.90, y: h * 0.86)
+            }
+        }
+        .animation(.easeInOut(duration: 1.4), value: mood)
+        .drawingGroup()
+        .ignoresSafeArea()
+    }
+}
+
+/// An out-of-focus tomato with a little green star on top.
+struct BlurryTomato: View {
+    var size: CGFloat
+    var color: Color = Palette.tomato
+    var showsStem = true
+    var stemAngle: Double = 0
+    /// Where the stem sits, relative to the tomato's size (0,0 = centre).
+    var stem = CGPoint(x: 0.04, y: -0.27)
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .fill(RadialGradient(
+                    colors: [color.opacity(0.95), color.opacity(0.7)],
+                    center: .center, startRadius: 0, endRadius: size / 2))
+                .blur(radius: size * 0.09)
+            if showsStem {
+                Calyx()
+                    .fill(Palette.leaf.opacity(0.9))
+                    .frame(width: size * 0.3, height: size * 0.3)
+                    .rotationEffect(.degrees(stemAngle))
+                    .blur(radius: max(0.4, size * 0.006))
+                    .offset(x: size * stem.x, y: size * stem.y)
+            }
+        }
+        .frame(width: size, height: size)
+    }
+}
+
+/// Five skinny leaves, like a tomato's calyx.
+struct Calyx: Shape {
+    func path(in rect: CGRect) -> Path {
+        let c = CGPoint(x: rect.midX, y: rect.midY)
+        let outer = min(rect.width, rect.height) / 2
+        let inner = outer * 0.2
+        var p = Path()
+        for i in 0..<10 {
+            let angle = Double(i) * .pi / 5 - .pi / 2
+            let r = i.isMultiple(of: 2) ? outer * (i == 4 ? 0.8 : 1) : inner
+            let pt = CGPoint(x: c.x + CGFloat(cos(angle)) * r, y: c.y + CGFloat(sin(angle)) * r)
+            if i == 0 { p.move(to: pt) } else { p.addLine(to: pt) }
+        }
+        p.closeSubpath()
+        return p
+    }
+}
+
+// MARK: - Paper
+
+struct GridPaper: View {
+    var spacing: CGFloat = 18
+    var color: Color = Palette.grid.opacity(0.6)
+
+    var body: some View {
+        Canvas { ctx, size in
+            var path = Path()
+            var x: CGFloat = 0
+            while x <= size.width {
+                path.move(to: CGPoint(x: x, y: 0))
+                path.addLine(to: CGPoint(x: x, y: size.height))
+                x += spacing
+            }
+            var y: CGFloat = 0
+            while y <= size.height {
+                path.move(to: CGPoint(x: 0, y: y))
+                path.addLine(to: CGPoint(x: size.width, y: y))
+                y += spacing
+            }
+            ctx.stroke(path, with: .color(color), lineWidth: 0.5)
+        }
+        .allowsHitTesting(false)
+    }
+}
+
+/// A strip of translucent striped tape with torn ends.
+struct WashiTape: View {
+    var color: Color
+
+    var body: some View {
+        Canvas { ctx, size in
+            let shape = Self.tornStrip(CGRect(origin: .zero, size: size))
+            ctx.fill(shape, with: .color(color.opacity(0.6)))
+            ctx.clip(to: shape)
+            var stripes = Path()
+            var x: CGFloat = -size.height
+            while x < size.width + size.height {
+                stripes.move(to: CGPoint(x: x, y: size.height))
+                stripes.addLine(to: CGPoint(x: x + size.height, y: 0))
+                x += 8
+            }
+            ctx.stroke(stripes, with: .color(.white.opacity(0.35)), lineWidth: 2.5)
+        }
+        .shadow(color: .black.opacity(0.06), radius: 1, y: 1)
+        .allowsHitTesting(false)
+    }
+
+    private static func tornStrip(_ r: CGRect) -> Path {
+        var p = Path()
+        let teeth = 5
+        let step = r.height / CGFloat(teeth)
+        p.move(to: CGPoint(x: r.minX, y: r.minY))
+        p.addLine(to: CGPoint(x: r.maxX, y: r.minY))
+        for i in 1...teeth {
+            let inset: CGFloat = i.isMultiple(of: 2) ? 0 : 3
+            p.addLine(to: CGPoint(x: r.maxX - inset, y: r.minY + step * CGFloat(i)))
+        }
+        p.addLine(to: CGPoint(x: r.minX, y: r.maxY))
+        for i in stride(from: teeth - 1, through: 0, by: -1) {
+            let inset: CGFloat = i.isMultiple(of: 2) ? 0 : 3
+            p.addLine(to: CGPoint(x: r.minX + inset, y: r.minY + step * CGFloat(i)))
+        }
+        p.closeSubpath()
+        return p
+    }
+}
+
+struct PaperCard: ViewModifier {
+    var tilt: Double = 0
+    var tape: Color? = Palette.tapePink
+    var tapeTilt: Double = -3
+    var fill: Color = Palette.card
+    var grid = true
+    var alignment: Alignment = .leading
+
+    func body(content: Content) -> some View {
+        content
+            .padding(16)
+            .padding(.top, tape == nil ? 0 : 6)
+            .frame(maxWidth: .infinity, alignment: alignment)
+            .background(
+                // Only the paper is tilted, so text and fields stay crisp.
+                ZStack {
+                    fill
+                    if grid { GridPaper() }
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
+                .shadow(color: .black.opacity(0.10), radius: 8, x: 0, y: 4)
+                .rotationEffect(.degrees(tilt))
+            )
+            .overlay(alignment: .top) {
+                if let tape {
+                    WashiTape(color: tape)
+                        .frame(width: 84, height: 20)
+                        .rotationEffect(.degrees(tapeTilt))
+                        .offset(y: -10)
+                }
+            }
+    }
+}
+
+extension View {
+    func paperCard(
+        tilt: Double = 0,
+        tape: Color? = Palette.tapePink,
+        tapeTilt: Double = -3,
+        fill: Color = Palette.card,
+        grid: Bool = true,
+        alignment: Alignment = .leading
+    ) -> some View {
+        modifier(PaperCard(tilt: tilt, tape: tape, tapeTilt: tapeTilt, fill: fill, grid: grid, alignment: alignment))
+    }
+}
+
+// MARK: - Small pieces
+
+/// A handwritten heading with a highlighter swipe behind it.
+struct HandTitle: View {
+    let text: String
+    var color: Color = Palette.tomato
+
+    var body: some View {
+        Text(text)
+            .font(.hand(20, bold: true))
+            .foregroundStyle(Palette.ink)
+            .background(alignment: .bottom) {
+                Capsule()
+                    .fill(color.opacity(0.28))
+                    .frame(height: 9)
+                    .padding(.horizontal, -4)
+                    .offset(y: -4)
+            }
+    }
+}
+
+struct DashedUnderline: View {
+    var color: Color = Palette.pencil.opacity(0.5)
+
+    var body: some View {
+        GeometryReader { g in
+            Path { p in
+                p.move(to: CGPoint(x: 0, y: 0.5))
+                p.addLine(to: CGPoint(x: g.size.width, y: 0.5))
+            }
+            .stroke(color, style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+        }
+        .frame(height: 1)
+        .allowsHitTesting(false)
+    }
+}
+
+struct TinyButton: View {
+    let symbol: String
+    let action: () -> Void
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 9, weight: .bold))
+                .frame(width: 20, height: 20)
+                .background(Circle().fill(Palette.card))
+                .overlay(Circle().stroke(Palette.ink.opacity(0.25), lineWidth: 1))
+                .foregroundStyle(Palette.ink.opacity(isEnabled ? 0.8 : 0.3))
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// A hand-drawn checkbox.
+struct ScrapCheckbox: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Button { configuration.isOn.toggle() } label: {
+            HStack(spacing: 8) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 3)
+                        .fill(Palette.card)
+                        .frame(width: 18, height: 18)
+                    RoundedRectangle(cornerRadius: 3)
+                        .stroke(Palette.ink.opacity(0.55), lineWidth: 1.3)
+                        .frame(width: 18, height: 18)
+                        .rotationEffect(.degrees(-3))
+                    if configuration.isOn {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 13, weight: .heavy))
+                            .foregroundStyle(Palette.tomato)
+                            .offset(x: 2, y: -2)
+                    }
+                }
+                configuration.label
+                    .font(.hand(15))
+                    .foregroundStyle(Palette.ink)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// A chunky sticker-like pill button with a stitched edge.
+struct StickerButtonStyle: ButtonStyle {
+    var color: Color = Palette.tomato
+    var foreground: Color = .white
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.hand(19, bold: true))
+            .foregroundStyle(foreground)
+            .padding(.vertical, 10)
+            .padding(.horizontal, 24)
+            .frame(maxWidth: .infinity)
+            .background(Capsule().fill(color))
+            .overlay(
+                Capsule()
+                    .inset(by: 4)
+                    .stroke(foreground.opacity(0.45), style: StrokeStyle(lineWidth: 1.2, dash: [4, 3]))
+            )
+            .shadow(color: .black.opacity(0.12), radius: 8, y: 4)
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .opacity(isEnabled ? 1 : 0.45)
+            .contentShape(Capsule())
+    }
+}
+
+struct RoundPaperButtonStyle: ButtonStyle {
+    var size: CGFloat = 44
+    var fill: Color = Palette.card
+    var foreground: Color = Palette.ink
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: size * 0.34, weight: .semibold))
+            .foregroundStyle(foreground)
+            .frame(width: size, height: size)
+            .background(Circle().fill(fill))
+            .overlay(
+                Circle()
+                    .inset(by: 4)
+                    .stroke(foreground.opacity(0.35), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+            )
+            .shadow(color: .black.opacity(0.12), radius: 6, y: 3)
+            .scaleEffect(configuration.isPressed ? 0.94 : 1)
+            .contentShape(Circle())
+    }
+}

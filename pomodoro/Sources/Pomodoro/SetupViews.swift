@@ -1,17 +1,37 @@
 import SwiftUI
 
 struct ContentView: View {
+    @EnvironmentObject var store: AppStore
     @EnvironmentObject var engine: TimerEngine
 
     var body: some View {
-        Group {
+        ZStack {
+            BlurryBackdrop(mood: mood).equatable()
+
             switch engine.state {
             case .idle: SetupView()
             case .running, .paused: RunningView()
             case .finished: FinishedView()
             }
         }
-        .frame(minWidth: 460, idealWidth: 480, minHeight: 620, idealHeight: 660)
+        .overlay(alignment: .top) {
+            Text("✿ pomodoro ✿")
+                .font(.hand(13))
+                .foregroundStyle(Palette.pencil)
+                .padding(.top, 6)
+                .allowsHitTesting(false)
+        }
+        .sheet(isPresented: $store.showingStats) {
+            StatsView().environmentObject(store.stats)
+        }
+        .frame(minWidth: 460, idealWidth: 480, minHeight: 640, idealHeight: 680)
+        .foregroundStyle(Palette.ink)
+        .preferredColorScheme(.light)
+    }
+
+    private var mood: BlurryBackdrop.Mood {
+        guard engine.isActive, let kind = engine.current?.kind else { return .focus }
+        return kind.isBreak ? .rest : .focus
     }
 }
 
@@ -22,45 +42,89 @@ struct SetupView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Picker("Mode", selection: $store.mode) {
-                ForEach(TimerMode.allCases) { Text($0.label).tag($0) }
+            HStack {
+                Spacer()
+                TodayChip()
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .padding([.horizontal, .top], 20)
-            .padding(.bottom, 4)
+            .padding(.horizontal, 26)
+            .padding(.top, 32)
+            .padding(.bottom, 14)
 
-            Group {
-                switch store.mode {
-                case .classic: ClassicSetupView()
-                case .tasks: TaskPlanView()
+            ModeTabs(selection: $store.mode)
+                .padding(.horizontal, 28)
+                .padding(.bottom, 6)
+
+            ScrollView {
+                VStack(spacing: 28) {
+                    switch store.mode {
+                    case .classic: ClassicSetupView()
+                    case .tasks: TaskPlanView()
+                    }
+                    PlanSummaryNote(plan: store.currentPlan)
                 }
+                .padding(.horizontal, 26)
+                .padding(.vertical, 24)
             }
-            .frame(maxHeight: .infinity, alignment: .top)
-
-            Divider()
+            .scrollIndicators(.hidden)
 
             VStack(spacing: 12) {
-                HStack(spacing: 20) {
-                    Toggle("Auto-start next block", isOn: $store.autoStartNext)
-                    Toggle("Chime", isOn: $store.playSound)
+                HStack(spacing: 22) {
+                    Toggle("auto-start next block", isOn: $store.autoStartNext)
+                    Toggle("chime", isOn: $store.playSound)
                     Spacer()
                 }
-                .toggleStyle(.checkbox)
+                .toggleStyle(ScrapCheckbox())
 
                 Button {
                     store.start()
                 } label: {
-                    Label("Start", systemImage: "play.fill")
-                        .frame(maxWidth: .infinity)
+                    Label("let's go", systemImage: "play.fill")
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(.tomato)
-                .controlSize(.large)
+                .buttonStyle(StickerButtonStyle())
                 .keyboardShortcut(.defaultAction)
                 .disabled(store.currentPlan.isEmpty)
             }
-            .padding(20)
+            .padding(.horizontal, 26)
+            .padding(.vertical, 16)
+            .background(.ultraThinMaterial)
+        }
+    }
+}
+
+/// Two paper tabs; the selected one is taped down.
+struct ModeTabs: View {
+    @Binding var selection: TimerMode
+
+    var body: some View {
+        HStack(spacing: 14) {
+            ForEach(TimerMode.allCases) { mode in
+                let on = mode == selection
+                Button {
+                    withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { selection = mode }
+                } label: {
+                    Text(mode.tabLabel)
+                        .font(.hand(17, bold: on))
+                        .foregroundStyle(Palette.ink.opacity(on ? 1 : 0.55))
+                        .padding(.vertical, 8)
+                        .frame(maxWidth: .infinity)
+                        .background(
+                            RoundedRectangle(cornerRadius: 3)
+                                .fill(Palette.card.opacity(on ? 1 : 0.45))
+                                .shadow(color: .black.opacity(on ? 0.10 : 0), radius: 6, y: 3)
+                                .rotationEffect(.degrees(mode == .classic ? -1.5 : 1.2))
+                        )
+                        .overlay(alignment: .top) {
+                            if on {
+                                WashiTape(color: mode == .classic ? Palette.tapePink : Palette.tapeBlue)
+                                    .frame(width: 50, height: 14)
+                                    .rotationEffect(.degrees(mode == .classic ? -6 : 5))
+                                    .offset(y: -8)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
         }
     }
 }
@@ -69,27 +133,34 @@ struct ClassicSetupView: View {
     @EnvironmentObject var store: AppStore
 
     var body: some View {
-        Form {
-            Section("Durations") {
-                MinutesRow(title: "Focus", value: $store.classic.focusMinutes, range: 1...180)
-                MinutesRow(title: "Short break", value: $store.classic.shortBreakMinutes, range: 1...60)
-                MinutesRow(title: "Long break", value: $store.classic.longBreakMinutes, range: 1...90)
-            }
-            Section("Rhythm") {
-                Stepper(value: $store.classic.totalSessions, in: 1...16) {
-                    LabeledContent("Focus sessions", value: "\(store.classic.totalSessions)")
+        VStack(spacing: 28) {
+            VStack(alignment: .leading, spacing: 12) {
+                HandTitle(text: "durations")
+                LabeledRow("focus") {
+                    NumberStepper(value: $store.classic.focusMinutes, range: 1...180)
                 }
-                Stepper(value: $store.classic.sessionsBeforeLongBreak, in: 1...8) {
-                    LabeledContent(
-                        "Long break every",
-                        value: store.classic.sessionsBeforeLongBreak == 1
-                            ? "session" : "\(store.classic.sessionsBeforeLongBreak) sessions"
-                    )
+                LabeledRow("short break") {
+                    NumberStepper(value: $store.classic.shortBreakMinutes, range: 1...60)
+                }
+                LabeledRow("long break") {
+                    NumberStepper(value: $store.classic.longBreakMinutes, range: 1...90)
                 }
             }
-            PlanSummarySection(plan: store.currentPlan)
+            .paperCard(tilt: -0.8, tape: Palette.tapePink, tapeTilt: -4)
+
+            VStack(alignment: .leading, spacing: 12) {
+                HandTitle(text: "rhythm", color: Palette.mist)
+                LabeledRow("focus sessions") {
+                    NumberStepper(value: $store.classic.totalSessions, range: 1...16, unit: nil)
+                }
+                LabeledRow("long break every") {
+                    NumberStepper(
+                        value: $store.classic.sessionsBeforeLongBreak, range: 1...8,
+                        unit: store.classic.sessionsBeforeLongBreak == 1 ? "session" : "sessions")
+                }
+            }
+            .paperCard(tilt: 0.7, tape: Palette.tapeBlue, tapeTilt: 3)
         }
-        .formStyle(.grouped)
     }
 }
 
@@ -98,10 +169,20 @@ struct TaskPlanView: View {
     @FocusState private var focusedTask: PlannedTask.ID?
 
     var body: some View {
-        Form {
-            Section {
+        VStack(spacing: 28) {
+            VStack(alignment: .leading, spacing: 12) {
+                HandTitle(text: "today's plan")
+
+                if store.taskPlan.tasks.isEmpty {
+                    Text("nothing here yet. add a task and give it some minutes ↓")
+                        .font(.hand(15))
+                        .foregroundStyle(Palette.pencil)
+                }
+
                 ForEach($store.taskPlan.tasks) { $task in
+                    let number = (store.taskPlan.tasks.firstIndex { $0.id == task.id } ?? 0) + 1
                     TaskRow(
+                        number: number,
                         task: $task,
                         canMoveUp: task.id != store.taskPlan.tasks.first?.id,
                         canMoveDown: task.id != store.taskPlan.tasks.last?.id,
@@ -110,30 +191,37 @@ struct TaskPlanView: View {
                     )
                     .focused($focusedTask, equals: task.id)
                 }
+
                 Button {
                     addTask()
                 } label: {
-                    Label("Add task", systemImage: "plus.circle.fill")
+                    Label("add a task", systemImage: "plus")
+                        .font(.hand(15))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 7)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 6)
+                                .stroke(Palette.pencil.opacity(0.5), style: StrokeStyle(lineWidth: 1, dash: [5, 4]))
+                        )
+                        .contentShape(Rectangle())
                 }
-                .buttonStyle(.borderless)
-            } header: {
-                Text("Tasks, in order")
-            } footer: {
-                if store.taskPlan.tasks.isEmpty {
-                    Text("Add a task and give it some minutes.").foregroundStyle(.secondary)
-                }
+                .buttonStyle(.plain)
+                .foregroundStyle(Palette.ink.opacity(0.7))
             }
+            .paperCard(tilt: -0.6, tape: Palette.tapeYellow, tapeTilt: -3)
 
-            Section("Breaks") {
-                Toggle("Break between tasks", isOn: $store.taskPlan.breaksBetweenTasks)
+            VStack(alignment: .leading, spacing: 12) {
+                HandTitle(text: "breaks", color: Palette.sage)
+                Toggle("take a break between tasks", isOn: $store.taskPlan.breaksBetweenTasks)
+                    .toggleStyle(ScrapCheckbox())
                 if store.taskPlan.breaksBetweenTasks {
-                    MinutesRow(title: "Break length", value: $store.taskPlan.breakMinutes, range: 1...60)
+                    LabeledRow("break length") {
+                        NumberStepper(value: $store.taskPlan.breakMinutes, range: 1...60)
+                    }
                 }
             }
-
-            PlanSummarySection(plan: store.currentPlan)
+            .paperCard(tilt: 0.8, tape: Palette.tapeGreen, tapeTilt: 4)
         }
-        .formStyle(.grouped)
     }
 
     private func addTask() {
@@ -150,11 +238,12 @@ struct TaskPlanView: View {
         guard let i = store.taskPlan.tasks.firstIndex(where: { $0.id == id }) else { return }
         let j = i + offset
         guard store.taskPlan.tasks.indices.contains(j) else { return }
-        store.taskPlan.tasks.swapAt(i, j)
+        withAnimation(.easeInOut(duration: 0.2)) { store.taskPlan.tasks.swapAt(i, j) }
     }
 }
 
 private struct TaskRow: View {
+    let number: Int
     @Binding var task: PlannedTask
     let canMoveUp: Bool
     let canMoveDown: Bool
@@ -163,22 +252,32 @@ private struct TaskRow: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            VStack(spacing: 2) {
+            Text("\(number).")
+                .font(.hand(16, bold: true))
+                .foregroundStyle(Palette.tomato)
+                .frame(width: 22, alignment: .trailing)
+
+            TextField("what are you working on?", text: $task.name)
+                .textFieldStyle(.plain)
+                .font(.hand(16))
+                .overlay(alignment: .bottom) { DashedUnderline().offset(y: 3) }
+
+            NumberStepper(value: $task.minutes, range: 1...480, step: 5)
+
+            VStack(spacing: 0) {
                 Button { move(-1) } label: { Image(systemName: "chevron.up") }
                     .disabled(!canMoveUp)
                 Button { move(1) } label: { Image(systemName: "chevron.down") }
                     .disabled(!canMoveDown)
             }
             .buttonStyle(.borderless)
-            .font(.caption2)
-
-            TextField("Task name", text: $task.name)
-                .textFieldStyle(.roundedBorder)
-
-            MinutesField(value: $task.minutes, range: 1...480)
+            .font(.system(size: 9, weight: .bold))
+            .foregroundStyle(Palette.pencil)
 
             Button(action: delete) {
-                Image(systemName: "minus.circle.fill").foregroundStyle(.red)
+                Image(systemName: "xmark")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(Palette.pencil)
             }
             .buttonStyle(.borderless)
             .help("Remove task")
@@ -188,80 +287,77 @@ private struct TaskRow: View {
 
 // MARK: - Shared pieces
 
-struct MinutesRow: View {
+struct LabeledRow<Trailing: View>: View {
     let title: String
-    @Binding var value: Int
-    let range: ClosedRange<Int>
+    let trailing: Trailing
+
+    init(_ title: String, @ViewBuilder trailing: () -> Trailing) {
+        self.title = title
+        self.trailing = trailing()
+    }
 
     var body: some View {
         HStack {
-            Text(title)
+            Text(title).font(.hand(16))
             Spacer()
-            MinutesField(value: $value, range: range)
+            trailing
         }
     }
 }
 
-/// A small number field + stepper, clamped to `range`.
-struct MinutesField: View {
+/// [–] 25 [+] min, with a typed-in number clamped to `range`.
+struct NumberStepper: View {
     @Binding var value: Int
     let range: ClosedRange<Int>
+    var unit: String? = "min"
+    var step = 1
 
-    private var clamped: Binding<Int> {
-        Binding(
-            get: { value },
-            set: { value = min(max($0, range.lowerBound), range.upperBound) }
-        )
+    private func set(_ newValue: Int) {
+        value = min(max(newValue, range.lowerBound), range.upperBound)
     }
 
     var body: some View {
-        HStack(spacing: 4) {
-            TextField("", value: clamped, format: .number)
-                .multilineTextAlignment(.trailing)
-                .textFieldStyle(.roundedBorder)
-                .frame(width: 52)
-            Stepper("", value: clamped, in: range)
-                .labelsHidden()
-            Text("min").foregroundStyle(.secondary)
+        HStack(spacing: 6) {
+            TinyButton(symbol: "minus") { set(value - step) }
+                .disabled(value <= range.lowerBound)
+            TextField("", value: Binding(get: { value }, set: { set($0) }), format: .number)
+                .textFieldStyle(.plain)
+                .font(.hand(17, bold: true))
+                .multilineTextAlignment(.center)
+                .frame(width: 38)
+                .overlay(alignment: .bottom) { DashedUnderline().offset(y: 2) }
+            TinyButton(symbol: "plus") { set(value + step) }
+                .disabled(value >= range.upperBound)
+            if let unit {
+                Text(unit)
+                    .font(.hand(14))
+                    .foregroundStyle(Palette.pencil)
+            }
         }
     }
 }
 
-struct PlanSummarySection: View {
+/// A sticky note with the plan's totals.
+struct PlanSummaryNote: View {
     let plan: [Segment]
 
     var body: some View {
         let total = plan.reduce(0) { $0 + $1.duration }
         let focused = plan.filter { !$0.kind.isBreak }.reduce(0) { $0 + $1.duration }
-        Section("Summary") {
-            LabeledContent("Total time", value: formatDuration(total))
-            LabeledContent("Focused time", value: formatDuration(focused))
-            LabeledContent("Done around", value: formatTimeOfDay(Date().addingTimeInterval(total)))
+        VStack(alignment: .leading, spacing: 4) {
+            Text("✎ the math").font(.hand(17, bold: true))
+            Text("\(formatDuration(total)) total · \(formatDuration(focused)) focused")
+                .font(.hand(15))
+            Text("done around \(formatTimeOfDay(Date().addingTimeInterval(total)).lowercased())")
+                .font(.hand(15))
+                .foregroundStyle(Palette.pencil)
         }
-    }
-}
-
-extension Color {
-    static let tomato = Color(red: 0.90, green: 0.30, blue: 0.24)
-    static let breakGreen = Color(red: 0.20, green: 0.66, blue: 0.45)
-    static let longBreakTeal = Color(red: 0.16, green: 0.56, blue: 0.70)
-}
-
-extension SegmentKind {
-    var color: Color {
-        switch self {
-        case .focus, .task: return .tomato
-        case .shortBreak: return .breakGreen
-        case .longBreak: return .longBreakTeal
+        .paperCard(tilt: 1.6, tape: nil, fill: Palette.stickyNote, grid: false)
+        .overlay(alignment: .topTrailing) {
+            BlurryTomato(size: 38, stemAngle: 15)
+                .offset(x: 12, y: -14)
+                .allowsHitTesting(false)
         }
-    }
-
-    var symbol: String {
-        switch self {
-        case .focus: return "brain.head.profile"
-        case .task: return "checklist"
-        case .shortBreak: return "cup.and.saucer.fill"
-        case .longBreak: return "figure.walk"
-        }
+        .padding(.horizontal, 44)
     }
 }

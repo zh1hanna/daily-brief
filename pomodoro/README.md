@@ -5,12 +5,16 @@ A small native SwiftUI Pomodoro timer for macOS 13 (Ventura) and later. It has t
 - **Classic Pomodoro.** Focus / short break / long break. You set the minutes for each, how many focus sessions to run, and how often the long break comes.
 - **Task Plan.** A list of tasks, each with its own time allotment, run in order, with an optional break of a length you pick between tasks.
 
+**Look:** a soft blurred gradient (pale sky with a blush glow that turns sage during breaks), out-of-focus tomatoes, grid-paper cards held on with washi tape, sticky notes, and handwritten type (Noteworthy, built into macOS). All of it is drawn in code (`Theme.swift`), so there are no image files.
+
+**Study log (⌘L):** every day the app records time studied (focus sessions and tasks only, not breaks), pomodoros completed, and the names of tasks you finished. A task counts as finished when its time runs out or when you press ✓ to mark it done early. The log shows today's totals, the tasks crossed off, your day streak, and a 7-day chart (hover a bar for that day's details). Today's numbers are also on a sticky note in the corner of the window and in the menu bar menu.
+
 It also has:
 - A live countdown in the **menu bar** (🍅 12:34 / ☕️ 04:10), with pause, skip and end controls
 - A progress ring, a list of every block in the plan with finished ones checked off, and the time the plan will finish
 - Notifications and a chime when each block ends, plus an option to auto-start the next block
 - Settings and task lists saved between launches
-- Shortcuts: **Space** pause/resume (on the timer screen), **⌘P** pause/resume, **⌘]** skip, **⌘R** restart block, **⌘.** end session
+- Shortcuts: **Space** pause/resume (on the timer screen), **⌘P** pause/resume, **⌘]** skip, **⌘R** restart block, **⌘.** end session, **⌘L** study log
 
 The timer counts down to a fixed end time instead of counting ticks, so it stays accurate if the Mac sleeps or the app is in the background.
 
@@ -47,4 +51,6 @@ To edit in Xcode: `open Package.swift`, choose the *Pomodoro* scheme, then press
 | `AppStore.swift` | Saved settings (UserDefaults) and end-of-block notifications |
 | `SetupViews.swift` | The setup screens for Classic and Task Plan |
 | `TimerViews.swift` | The running timer, the finished screen, and the menu bar UI |
+| `Stats.swift` | The daily study log: storage plus the stats sheet and week chart |
+| `Theme.swift` | Colors, handwriting font, blurry backdrop, tomatoes, washi tape, paper cards, buttons |
 | `PomodoroApp.swift` | App entry point, window, menu bar item, notification setup |
