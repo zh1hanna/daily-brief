@@ -3,7 +3,7 @@ import SwiftUI
 
 // A soft scrapbook theme in three colors (tomato red, light blue, light yellow):
 // a light-blue backdrop with a gentle blurred haze, out-of-focus tomatoes,
-// grid-paper cards held on with washi tape, yellow sticky notes, and handwriting.
+// grid-paper cards, yellow sticky notes, and handwriting.
 
 enum Palette {
     static let sky = Color(red: 0.84, green: 0.90, blue: 0.95)
@@ -22,9 +22,6 @@ enum Palette {
     static let ink = Color(red: 0.31, green: 0.27, blue: 0.27)
     static let pencil = Color(red: 0.56, green: 0.52, blue: 0.51)
 
-    static let tapeRed = Color(red: 0.94, green: 0.58, blue: 0.53)
-    static let tapeBlue = Color(red: 0.68, green: 0.80, blue: 0.93)
-    static let tapeYellow = Color(red: 0.98, green: 0.86, blue: 0.56)
 }
 
 extension Font {
@@ -188,52 +185,8 @@ struct GridPaper: View {
     }
 }
 
-/// A strip of translucent striped tape with torn ends.
-struct WashiTape: View {
-    var color: Color
-
-    var body: some View {
-        Canvas { ctx, size in
-            let shape = Self.tornStrip(CGRect(origin: .zero, size: size))
-            ctx.fill(shape, with: .color(color.opacity(0.6)))
-            ctx.clip(to: shape)
-            var stripes = Path()
-            var x: CGFloat = -size.height
-            while x < size.width + size.height {
-                stripes.move(to: CGPoint(x: x, y: size.height))
-                stripes.addLine(to: CGPoint(x: x + size.height, y: 0))
-                x += 8
-            }
-            ctx.stroke(stripes, with: .color(.white.opacity(0.35)), lineWidth: 2.5)
-        }
-        .shadow(color: .black.opacity(0.06), radius: 1, y: 1)
-        .allowsHitTesting(false)
-    }
-
-    private static func tornStrip(_ r: CGRect) -> Path {
-        var p = Path()
-        let teeth = 5
-        let step = r.height / CGFloat(teeth)
-        p.move(to: CGPoint(x: r.minX, y: r.minY))
-        p.addLine(to: CGPoint(x: r.maxX, y: r.minY))
-        for i in 1...teeth {
-            let inset: CGFloat = i.isMultiple(of: 2) ? 0 : 3
-            p.addLine(to: CGPoint(x: r.maxX - inset, y: r.minY + step * CGFloat(i)))
-        }
-        p.addLine(to: CGPoint(x: r.minX, y: r.maxY))
-        for i in stride(from: teeth - 1, through: 0, by: -1) {
-            let inset: CGFloat = i.isMultiple(of: 2) ? 0 : 3
-            p.addLine(to: CGPoint(x: r.minX + inset, y: r.minY + step * CGFloat(i)))
-        }
-        p.closeSubpath()
-        return p
-    }
-}
-
 struct PaperCard: ViewModifier {
     var tilt: Double = 0
-    var tape: Color? = Palette.tapeRed
-    var tapeTilt: Double = -3
     var fill: Color = Palette.card
     var grid = true
     var alignment: Alignment = .leading
@@ -241,7 +194,6 @@ struct PaperCard: ViewModifier {
     func body(content: Content) -> some View {
         content
             .padding(16)
-            .padding(.top, tape == nil ? 0 : 6)
             .frame(maxWidth: .infinity, alignment: alignment)
             .background(
                 // Only the paper is tilted, so text and fields stay crisp.
@@ -253,27 +205,17 @@ struct PaperCard: ViewModifier {
                 .shadow(color: .black.opacity(0.10), radius: 8, x: 0, y: 4)
                 .rotationEffect(.degrees(tilt))
             )
-            .overlay(alignment: .top) {
-                if let tape {
-                    WashiTape(color: tape)
-                        .frame(width: 84, height: 20)
-                        .rotationEffect(.degrees(tapeTilt))
-                        .offset(y: -10)
-                }
-            }
     }
 }
 
 extension View {
     func paperCard(
         tilt: Double = 0,
-        tape: Color? = Palette.tapeRed,
-        tapeTilt: Double = -3,
         fill: Color = Palette.card,
         grid: Bool = true,
         alignment: Alignment = .leading
     ) -> some View {
-        modifier(PaperCard(tilt: tilt, tape: tape, tapeTilt: tapeTilt, fill: fill, grid: grid, alignment: alignment))
+        modifier(PaperCard(tilt: tilt, fill: fill, grid: grid, alignment: alignment))
     }
 }
 

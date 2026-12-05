@@ -189,7 +189,7 @@ struct StatsView: View {
                             MiniStat(value: "\(stats.streak)", label: "day streak", tilt: -1)
                         }
                     }
-                    .paperCard(tilt: -0.7, tape: Palette.tapeRed, tapeTilt: -4)
+                    .paperCard(tilt: -0.7)
 
                     // Tasks finished today
                     VStack(alignment: .leading, spacing: 8) {
@@ -211,7 +211,7 @@ struct StatsView: View {
                             }
                         }
                     }
-                    .paperCard(tilt: 0.8, tape: Palette.tapeBlue, tapeTilt: 3)
+                    .paperCard(tilt: 0.8)
 
                     // Week
                     VStack(alignment: .leading, spacing: 12) {
@@ -222,7 +222,7 @@ struct StatsView: View {
                             .font(.hand(15))
                             .foregroundStyle(Palette.pencil)
                     }
-                    .paperCard(tilt: -0.5, tape: Palette.tapeYellow, tapeTilt: -2)
+                    .paperCard(tilt: -0.5)
 
                     Button {
                         confirmingReset = true

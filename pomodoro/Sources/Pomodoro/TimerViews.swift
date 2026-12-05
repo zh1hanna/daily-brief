@@ -28,7 +28,7 @@ struct RunningView: View {
                     HandTitle(text: "todo", color: Palette.blue)
                     SegmentList()
                 }
-                .paperCard(tilt: 0.6, tape: Palette.tapeYellow, tapeTilt: 4)
+                .paperCard(tilt: 0.6)
                 .frame(maxHeight: .infinity)
 
                 Button { engine.stop() } label: {
@@ -207,7 +207,7 @@ struct FinishedView: View {
                     .foregroundStyle(Palette.pencil)
                     .multilineTextAlignment(.center)
             }
-            .paperCard(tilt: -1.2, tape: Palette.tapeRed, alignment: .center)
+            .paperCard(tilt: -1.2, alignment: .center)
             .padding(.horizontal, 56)
 
             Spacer()

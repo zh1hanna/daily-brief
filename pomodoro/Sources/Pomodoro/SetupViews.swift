@@ -73,7 +73,7 @@ struct SetupView: View {
                 Button {
                     store.start()
                 } label: {
-                    Label("let's go", systemImage: "play.fill")
+                    Label("begin", systemImage: "play.fill")
                 }
                 .buttonStyle(StickerButtonStyle())
                 .keyboardShortcut(.defaultAction)
@@ -86,7 +86,7 @@ struct SetupView: View {
     }
 }
 
-/// Two paper tabs; the selected one is taped down.
+/// Two paper tabs; the selected one is solid and underlined.
 struct ModeTabs: View {
     @Binding var selection: TimerMode
 
@@ -108,12 +108,12 @@ struct ModeTabs: View {
                                 .shadow(color: .black.opacity(on ? 0.10 : 0), radius: 6, y: 3)
                                 .rotationEffect(.degrees(mode == .classic ? -1.5 : 1.2))
                         )
-                        .overlay(alignment: .top) {
+                        .overlay(alignment: .bottom) {
                             if on {
-                                WashiTape(color: mode == .classic ? Palette.tapeRed : Palette.tapeBlue)
-                                    .frame(width: 50, height: 14)
-                                    .rotationEffect(.degrees(mode == .classic ? -6 : 5))
-                                    .offset(y: -8)
+                                Capsule()
+                                    .fill(Palette.tomato.opacity(0.7))
+                                    .frame(width: 36, height: 3)
+                                    .offset(y: -4)
                             }
                         }
                         .contentShape(Rectangle())
@@ -141,7 +141,7 @@ struct ClassicSetupView: View {
                     NumberStepper(value: $store.classic.longBreakMinutes, range: 1...90)
                 }
             }
-            .paperCard(tilt: -0.8, tape: Palette.tapeRed, tapeTilt: -4)
+            .paperCard(tilt: -0.8)
 
             VStack(alignment: .leading, spacing: 12) {
                 HandTitle(text: "rhythm", color: Palette.blue)
@@ -154,7 +154,7 @@ struct ClassicSetupView: View {
                         unit: store.classic.sessionsBeforeLongBreak == 1 ? "session" : "sessions")
                 }
             }
-            .paperCard(tilt: 0.7, tape: Palette.tapeBlue, tapeTilt: 3)
+            .paperCard(tilt: 0.7)
         }
     }
 }
@@ -203,7 +203,7 @@ struct TaskPlanView: View {
                 .buttonStyle(.plain)
                 .foregroundStyle(Palette.ink.opacity(0.7))
             }
-            .paperCard(tilt: -0.6, tape: Palette.tapeYellow, tapeTilt: -3)
+            .paperCard(tilt: -0.6)
 
             VStack(alignment: .leading, spacing: 12) {
                 HandTitle(text: "breaks", color: Palette.blue)
@@ -215,7 +215,7 @@ struct TaskPlanView: View {
                     }
                 }
             }
-            .paperCard(tilt: 0.8, tape: Palette.tapeBlue, tapeTilt: 4)
+            .paperCard(tilt: 0.8)
         }
     }
 
@@ -347,7 +347,7 @@ struct PlanSummaryNote: View {
                 .font(.hand(15))
                 .foregroundStyle(Palette.pencil)
         }
-        .paperCard(tilt: 1.6, tape: nil, fill: Palette.stickyNote, grid: false)
+        .paperCard(tilt: 1.6, fill: Palette.stickyNote, grid: false)
         .overlay(alignment: .topTrailing) {
             BlurryTomato(size: 38, stemAngle: 15)
                 .offset(x: 12, y: -14)
