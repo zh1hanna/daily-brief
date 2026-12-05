@@ -183,7 +183,7 @@ struct BlurryTomato: View {
 struct SlicedTomato: View {
     var size: CGFloat
     /// Blur relative to size; the menu bar uses a little less so the pockets still show.
-    var softness: CGFloat = 0.07
+    var softness: CGFloat = 0.035
     var stemAngle: Double = 10
     /// Where the stem sits, relative to size (on the rim, like the slice's top edge).
     var stem = CGPoint(x: 0.04, y: -0.4)

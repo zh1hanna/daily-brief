@@ -169,7 +169,7 @@ struct MenuPanel: View {
 
             ZStack {
                 if seg.kind.isBreak {
-                    SlicedTomato(size: 112).opacity(0.5)
+                    SlicedTomato(size: 112).opacity(0.6)
                 } else {
                     BlurryTomato(size: 112, color: seg.kind.color, stemAngle: 12, stem: CGPoint(x: 0.05, y: -0.4))
                         .opacity(0.5)
