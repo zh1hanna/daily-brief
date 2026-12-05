@@ -144,7 +144,6 @@ struct TodayChip: View {
                     .fill(Palette.stickyNote)
                     .overlay(RoundedRectangle(cornerRadius: 3).stroke(Palette.noteEdge, lineWidth: 1))
                     .shadow(color: .black.opacity(0.10), radius: 4, y: 2)
-                    .rotationEffect(.degrees(1.5))
             )
             .contentShape(Rectangle())
         }
@@ -185,18 +184,18 @@ struct StatsView: View {
                             .font(.hand(46, bold: true))
                             .help("Time studied today")
                         HStack(spacing: 12) {
-                            MiniStat(value: today.pomodorosDone, help: "Pomodoros finished", tilt: -2) {
+                            MiniStat(value: today.pomodorosDone, help: "Pomodoros finished") {
                                 BlurryTomato(size: 20, stemAngle: 10)
                             }
-                            MiniStat(value: today.tasksDone.count, help: "Tasks finished", tilt: 1.5) {
+                            MiniStat(value: today.tasksDone.count, help: "Tasks finished") {
                                 Image(systemName: "checkmark").font(.system(size: 15, weight: .heavy)).foregroundStyle(Palette.tomato)
                             }
-                            MiniStat(value: stats.streak, help: "Days in a row you've studied", tilt: -1) {
+                            MiniStat(value: stats.streak, help: "Days in a row you've studied") {
                                 Image(systemName: "flame.fill").font(.system(size: 16)).foregroundStyle(Palette.tomato)
                             }
                         }
                     }
-                    .paperCard(tilt: -0.7)
+                    .paperCard()
 
                     // Tasks finished today
                     if !today.tasksDone.isEmpty {
@@ -212,7 +211,7 @@ struct StatsView: View {
                                 .font(.hand(16))
                             }
                         }
-                        .paperCard(tilt: 0.8)
+                        .paperCard()
                     }
 
                     // Week
@@ -226,7 +225,7 @@ struct StatsView: View {
                         }
                         WeekChart(days: stats.lastSevenDays)
                     }
-                    .paperCard(tilt: -0.5)
+                    .paperCard()
                 }
                 .padding(.horizontal, 26)
                 .padding(.vertical, 26)
@@ -246,13 +245,11 @@ struct StatsView: View {
 private struct MiniStat<Icon: View>: View {
     let value: Int
     let help: String
-    let tilt: Double
     let icon: Icon
 
-    init(value: Int, help: String, tilt: Double, @ViewBuilder icon: () -> Icon) {
+    init(value: Int, help: String, @ViewBuilder icon: () -> Icon) {
         self.value = value
         self.help = help
-        self.tilt = tilt
         self.icon = icon()
     }
 
@@ -268,7 +265,6 @@ private struct MiniStat<Icon: View>: View {
                 .fill(Palette.stickyNote)
                 .overlay(RoundedRectangle(cornerRadius: 3).stroke(Palette.noteEdge, lineWidth: 1))
                 .shadow(color: .black.opacity(0.08), radius: 4, y: 2)
-                .rotationEffect(.degrees(tilt))
         )
         .help(help)
     }

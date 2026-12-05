@@ -105,7 +105,6 @@ struct ModeTabs: View {
                             RoundedRectangle(cornerRadius: 3)
                                 .fill(Palette.card.opacity(on ? 1 : 0.45))
                                 .shadow(color: .black.opacity(on ? 0.10 : 0), radius: 6, y: 3)
-                                .rotationEffect(.degrees(mode == .classic ? -1.5 : 1.2))
                         )
                         .overlay(alignment: .bottom) {
                             if on {
@@ -147,7 +146,7 @@ struct ClassicSetupView: View {
             }
             .help("Take a long break after this many focus sessions")
         }
-        .paperCard(tilt: -0.7)
+        .paperCard()
     }
 }
 
@@ -188,7 +187,7 @@ struct TaskPlanView: View {
                 .foregroundStyle(Palette.ink.opacity(0.7))
                 .help("Add a task")
             }
-            .paperCard(tilt: -0.6)
+            .paperCard()
 
             HStack(spacing: 10) {
                 Image(systemName: SegmentKind.shortBreak.symbol)
@@ -203,7 +202,7 @@ struct TaskPlanView: View {
                     NumberStepper(value: $store.taskPlan.breakMinutes, range: 1...60)
                 }
             }
-            .paperCard(tilt: 0.8)
+            .paperCard()
         }
     }
 
@@ -347,7 +346,7 @@ struct PlanSummaryNote: View {
             }
             .font(.hand(15))
         }
-        .paperCard(tilt: 1.2, fill: Palette.stickyNote, grid: false)
+        .paperCard(fill: Palette.stickyNote, grid: false)
         .padding(.horizontal, 30)
     }
 }

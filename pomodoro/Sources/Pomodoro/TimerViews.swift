@@ -30,7 +30,7 @@ struct RunningView: View {
                     .help("When the whole session finishes")
 
                 SegmentList()
-                    .paperCard(tilt: 0.6)
+                    .paperCard()
                     .frame(maxHeight: .infinity)
                     .padding(.bottom, 20)
             }
@@ -74,7 +74,6 @@ struct KindTag: View {
             .padding(.vertical, 4)
             .background(Capsule().fill(Palette.card.opacity(0.85)))
             .overlay(Capsule().stroke(kind.color.opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
-            .rotationEffect(.degrees(-2))
     }
 }
 

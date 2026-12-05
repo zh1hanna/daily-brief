@@ -284,7 +284,6 @@ struct GridPaper: View {
 }
 
 struct PaperCard: ViewModifier {
-    var tilt: Double = 0
     var fill: Color = Palette.card
     var grid = true
     var alignment: Alignment = .leading
@@ -294,7 +293,6 @@ struct PaperCard: ViewModifier {
             .padding(16)
             .frame(maxWidth: .infinity, alignment: alignment)
             .background(
-                // Only the paper is tilted, so text and fields stay crisp.
                 ZStack {
                     fill
                     if grid { GridPaper() }
@@ -305,19 +303,17 @@ struct PaperCard: ViewModifier {
                         .stroke(fill == Palette.stickyNote ? Palette.noteEdge : .clear, lineWidth: 1)
                 )
                 .shadow(color: .black.opacity(0.10), radius: 8, x: 0, y: 4)
-                .rotationEffect(.degrees(tilt))
             )
     }
 }
 
 extension View {
     func paperCard(
-        tilt: Double = 0,
         fill: Color = Palette.card,
         grid: Bool = true,
         alignment: Alignment = .leading
     ) -> some View {
-        modifier(PaperCard(tilt: tilt, fill: fill, grid: grid, alignment: alignment))
+        modifier(PaperCard(fill: fill, grid: grid, alignment: alignment))
     }
 }
 
@@ -389,7 +385,6 @@ struct ScrapCheckbox: ToggleStyle {
                     RoundedRectangle(cornerRadius: 3)
                         .stroke(Palette.ink.opacity(0.55), lineWidth: 1.3)
                         .frame(width: 18, height: 18)
-                        .rotationEffect(.degrees(-3))
                     if configuration.isOn {
                         Image(systemName: "checkmark")
                             .font(.system(size: 13, weight: .heavy))
