@@ -178,6 +178,49 @@ struct BlurryTomato: View {
     }
 }
 
+/// A tomato sliced in half: red skin, lighter flesh, four jelly-filled seed
+/// pockets and a pale core, blurred to match `BlurryTomato`. Used for breaks.
+struct SlicedTomato: View {
+    var size: CGFloat
+    /// Blur relative to size; the menu bar uses a little less so the pockets still show.
+    var softness: CGFloat = 0.07
+
+    private static let flesh = Color(red: 0.95, green: 0.52, blue: 0.45)
+    private static let jelly = Color(red: 0.99, green: 0.76, blue: 0.68)
+    private static let core = Color(red: 0.97, green: 0.66, blue: 0.58)
+    private static let seed = Color(red: 1.0, green: 0.93, blue: 0.82)
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .fill(RadialGradient(
+                    colors: [Palette.tomato.opacity(0.95), Palette.tomato.opacity(0.75)],
+                    center: .center, startRadius: 0, endRadius: size / 2))
+            Circle()
+                .fill(Self.flesh)
+                .frame(width: size * 0.78, height: size * 0.78)
+            ForEach(0..<4, id: \.self) { i in
+                Ellipse()
+                    .fill(Self.jelly)
+                    .frame(width: size * 0.22, height: size * 0.3)
+                    .overlay(
+                        VStack(spacing: size * 0.05) {
+                            Circle().fill(Self.seed).frame(width: size * 0.05, height: size * 0.05)
+                            Circle().fill(Self.seed).frame(width: size * 0.05, height: size * 0.05)
+                        }
+                    )
+                    .offset(y: -size * 0.19)
+                    .rotationEffect(.degrees(Double(i) * 90 + 45))
+            }
+            Circle()
+                .fill(Self.core)
+                .frame(width: size * 0.16, height: size * 0.16)
+        }
+        .frame(width: size, height: size)
+        .blur(radius: size * softness)
+    }
+}
+
 /// Five skinny leaves, like a tomato's calyx.
 struct Calyx: Shape {
     func path(in rect: CGRect) -> Path {

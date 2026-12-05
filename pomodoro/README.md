@@ -10,7 +10,7 @@ A small native SwiftUI Pomodoro timer for macOS 13 (Ventura) and later. It has t
 **Study log (⌘L):** every day the app records time studied (focus sessions and tasks only, not breaks), pomodoros completed, and the names of tasks you finished. A task counts as finished when its time runs out or when you press ✓ to mark it done early. The log shows today's totals, the tasks crossed off, your day streak, and a 7-day chart (hover a bar for that day's details). Today's numbers are also on a sticky note in the corner of the window and in the menu bar menu.
 
 It also has:
-- A live countdown in the **menu bar**: a little tomato and the time in Quicksand (a blue dot during breaks). Click it for a themed panel with the ring, pause / skip / restart, what's next, and today's totals
+- A live countdown in the **menu bar**: a little tomato and the time in Quicksand (a sliced-open tomato during breaks). Click it for a themed panel with the ring, pause / skip / restart, what's next, and today's totals
 - A progress ring, a list of every block in the plan with finished ones checked off, and the time the plan will finish
 - Notifications and a chime when each block ends, plus an option to auto-start the next block
 - Settings and task lists saved between launches

@@ -17,7 +17,7 @@ enum MainWindow {
     }
 }
 
-/// The menu bar item: a little tomato (blue dot on breaks) and the countdown in Quicksand.
+/// The menu bar item: a little tomato (sliced open on breaks) and the countdown in Quicksand.
 /// Clicking it opens a themed panel instead of a plain system menu.
 ///
 /// A standard menu bar item only shows system-font text, so this one hosts a SwiftUI
@@ -115,20 +115,25 @@ struct StatusItemLabel: View {
     }
 }
 
-/// The same soft, blurry tomato as in the window, shrunk to menu bar size
-/// (a blurry blue dot during breaks).
+/// The same soft, blurry tomato as in the window, shrunk to menu bar size.
+/// During breaks it's a sliced-open tomato instead.
 struct StatusDot: View {
     let isBreak: Bool
 
     var body: some View {
-        BlurryTomato(
-            size: 15,
-            color: isBreak ? Palette.blue : Palette.tomato,
-            showsStem: !isBreak,
-            stemAngle: 10,
-            stem: CGPoint(x: 0.04, y: -0.3),
-            stemScale: 0.44
-        )
+        Group {
+            if isBreak {
+                SlicedTomato(size: 15, softness: 0.055)
+            } else {
+                BlurryTomato(
+                    size: 15,
+                    color: Palette.tomato,
+                    stemAngle: 10,
+                    stem: CGPoint(x: 0.04, y: -0.3),
+                    stemScale: 0.44
+                )
+            }
+        }
         .frame(width: 16, height: 18)
     }
 }
