@@ -25,7 +25,7 @@ struct RunningView: View {
                     .foregroundStyle(Palette.pencil)
 
                 VStack(alignment: .leading, spacing: 8) {
-                    HandTitle(text: "the plan", color: Palette.blue)
+                    HandTitle(text: "todo", color: Palette.blue)
                     SegmentList()
                 }
                 .paperCard(tilt: 0.6, tape: Palette.tapeYellow, tapeTilt: 4)
@@ -266,7 +266,7 @@ struct MenuBarContent: View {
             Button("End Session") { engine.stop() }
         } else {
             Button("Start Classic Pomodoro") { store.start(.classic) }
-            Button("Start Task Plan") { store.start(.tasks) }
+            Button("Start Todo List") { store.start(.tasks) }
                 .disabled(store.taskPlan.segments().isEmpty)
         }
         Divider()

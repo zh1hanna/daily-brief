@@ -1,3 +1,4 @@
+import CoreText
 import SwiftUI
 
 // A soft scrapbook theme in three colors (tomato red, light blue, light yellow):
@@ -27,9 +28,32 @@ enum Palette {
 }
 
 extension Font {
-    /// Handwritten font (Noteworthy ships with macOS).
+    /// Handwritten font: Gaegu (SIL Open Font License), bundled in /Fonts.
     static func hand(_ size: CGFloat, bold: Bool = false) -> Font {
-        .custom(bold ? "Noteworthy-Bold" : "Noteworthy-Light", size: size)
+        .custom(bold ? "Gaegu-Bold" : "Gaegu-Regular", size: size)
+    }
+}
+
+enum FontLoader {
+    /// Registers the bundled fonts for this process. Looks in the .app's
+    /// Resources/Fonts first, then the package's Fonts folder (for `swift run`).
+    static func registerBundledFonts() {
+        let candidates = [
+            Bundle.main.resourceURL?.appendingPathComponent("Fonts"),
+            URL(fileURLWithPath: #filePath)  // .../Sources/Pomodoro/Theme.swift
+                .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+                .appendingPathComponent("Fonts"),
+        ].compactMap { $0 }
+
+        for dir in candidates {
+            guard let files = try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) else { continue }
+            let fonts = files.filter { ["ttf", "otf"].contains($0.pathExtension.lowercased()) }
+            guard !fonts.isEmpty else { continue }
+            for url in fonts {
+                CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+            }
+            return
+        }
     }
 }
 
@@ -37,7 +61,7 @@ extension TimerMode {
     var tabLabel: String {
         switch self {
         case .classic: return "🍅 classic"
-        case .tasks: return "✏️ task plan"
+        case .tasks: return "✏️ todo"
         }
     }
 }

@@ -10,7 +10,7 @@ enum TimerMode: String, Codable, CaseIterable, Identifiable {
     var label: String {
         switch self {
         case .classic: return "Classic Pomodoro"
-        case .tasks: return "Task Plan"
+        case .tasks: return "Todo"
         }
     }
 }

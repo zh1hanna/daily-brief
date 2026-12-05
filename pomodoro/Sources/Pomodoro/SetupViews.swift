@@ -166,7 +166,7 @@ struct TaskPlanView: View {
     var body: some View {
         VStack(spacing: 28) {
             VStack(alignment: .leading, spacing: 12) {
-                HandTitle(text: "today's plan")
+                HandTitle(text: "today's todo")
 
                 if store.taskPlan.tasks.isEmpty {
                     Text("nothing here yet. add a task and give it some minutes ↓")

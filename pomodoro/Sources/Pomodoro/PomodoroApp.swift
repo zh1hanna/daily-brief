@@ -7,6 +7,10 @@ struct PomodoroApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var store = AppStore()
 
+    init() {
+        FontLoader.registerBundledFonts()
+    }
+
     var body: some Scene {
         Window("Pomodoro", id: "main") {
             ContentView()

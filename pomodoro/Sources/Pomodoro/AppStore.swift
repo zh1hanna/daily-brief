@@ -61,7 +61,7 @@ final class AppStore: ObservableObject {
             body = "Up next: \(next.title) (\(formatDuration(next.duration))).\(suffix)"
         } else {
             title = "All done! 🎉"
-            body = mode == .classic ? "You finished every focus session." : "You worked through your whole plan."
+            body = mode == .classic ? "You finished every focus session." : "You worked through your whole todo list."
         }
         Notifier.post(title: title, body: body, sound: playSound)
     }
