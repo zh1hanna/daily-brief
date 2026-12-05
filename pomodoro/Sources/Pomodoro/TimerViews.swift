@@ -68,7 +68,7 @@ struct RunningView: View {
     }
 }
 
-private struct KindTag: View {
+struct KindTag: View {
     let kind: SegmentKind
 
     var body: some View {
@@ -102,9 +102,7 @@ private struct TimerFace: View {
                 .frame(width: 250, height: 250)
 
             VStack(spacing: 2) {
-                Text(formatClock(engine.remaining))
-                    .font(.system(size: 56, weight: .light, design: .rounded))
-                    .monospacedDigit()
+                FixedDigits(text: formatClock(engine.remaining), font: .timerLight, size: 56)
                     .foregroundStyle(Palette.ink)
                 Text(segment.title)
                     .font(.hand(18))
@@ -122,6 +120,7 @@ private struct TimerFace: View {
 struct ProgressRing: View {
     let progress: Double
     let color: Color
+    var lineWidth: CGFloat = 10
 
     var body: some View {
         ZStack {
@@ -129,7 +128,7 @@ struct ProgressRing: View {
                 .stroke(color.opacity(0.45), style: StrokeStyle(lineWidth: 1.5, dash: [4, 5]))
             Circle()
                 .trim(from: 0, to: progress)
-                .stroke(color.opacity(0.85), style: StrokeStyle(lineWidth: 10, lineCap: .round))
+                .stroke(color.opacity(0.85), style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
                 .animation(.linear(duration: 0.25), value: progress)
         }
@@ -228,60 +227,5 @@ struct FinishedView: View {
     private var summary: String {
         let today = store.stats.today
         return "you've studied \(formatDuration(today.focusSeconds)) today\nand finished \(today.blocksDone) \(today.blocksDone == 1 ? "block" : "blocks")"
-    }
-}
-
-// MARK: - Menu bar
-
-struct MenuBarLabel: View {
-    @ObservedObject var engine: TimerEngine
-
-    var body: some View {
-        Text(title).monospacedDigit()
-    }
-
-    private var title: String {
-        guard engine.isActive, let seg = engine.current else { return "🍅" }
-        let icon = seg.kind.isBreak ? "☕️" : "🍅"
-        let paused = engine.state == .paused ? " ⏸" : ""
-        return "\(icon) \(formatClock(engine.remaining))\(paused)"
-    }
-}
-
-struct MenuBarContent: View {
-    @EnvironmentObject var store: AppStore
-    @EnvironmentObject var stats: StatsStore
-    @ObservedObject var engine: TimerEngine
-    @Environment(\.openWindow) private var openWindow
-
-    var body: some View {
-        if engine.isActive, let seg = engine.current {
-            Text("\(seg.title) — \(formatClock(engine.remaining)) left")
-            if let next = engine.next {
-                Text("Next: \(next.title)")
-            }
-            Divider()
-            Button(engine.state == .running ? "Pause" : (engine.currentIsFresh ? "Start" : "Resume")) { engine.toggle() }
-            Button(seg.kind == .task ? "Mark Done & Move On" : "Skip to Next") { engine.skip() }
-            Button("End Session") { engine.stop() }
-        } else {
-            Button("Start Classic Pomodoro") { store.start(.classic) }
-            Button("Start Todo List") { store.start(.tasks) }
-                .disabled(store.taskPlan.segments().isEmpty)
-        }
-        Divider()
-        Text("Today: \(formatDuration(stats.today.focusSeconds)) studied · \(stats.today.pomodorosDone) pomodoros · \(stats.today.tasksDone.count) tasks")
-        Button("Open Study Log") {
-            store.showingStats = true
-            openWindow(id: "main")
-            NSApp.activate(ignoringOtherApps: true)
-        }
-        Divider()
-        Button("Open Pomodoro Window") {
-            openWindow(id: "main")
-            NSApp.activate(ignoringOtherApps: true)
-        }
-        Button("Quit Pomodoro") { NSApp.terminate(nil) }
-            .keyboardShortcut("q")
     }
 }

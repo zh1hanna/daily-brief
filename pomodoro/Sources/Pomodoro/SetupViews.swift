@@ -3,6 +3,7 @@ import SwiftUI
 struct ContentView: View {
     @EnvironmentObject var store: AppStore
     @EnvironmentObject var engine: TimerEngine
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         ZStack {
@@ -24,6 +25,7 @@ struct ContentView: View {
         .sheet(isPresented: $store.showingStats) {
             StatsView().environmentObject(store.stats)
         }
+        .onAppear { MainWindow.openAction = { openWindow(id: "main") } }
         .frame(minWidth: 460, idealWidth: 480, minHeight: 640, idealHeight: 680)
         .foregroundStyle(Palette.ink)
         .preferredColorScheme(.light)

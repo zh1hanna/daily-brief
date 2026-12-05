@@ -3,6 +3,9 @@ import Foundation
 
 /// App-wide state: the user's saved settings plus the timer engine.
 final class AppStore: ObservableObject {
+    /// One store for the window and the menu bar item.
+    static let shared = AppStore()
+
     @Published var mode: TimerMode { didSet { save() } }
     @Published var classic: ClassicSettings { didSet { save() } }
     @Published var taskPlan: TaskPlan { didSet { save() } }

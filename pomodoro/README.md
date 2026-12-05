@@ -5,12 +5,12 @@ A small native SwiftUI Pomodoro timer for macOS 13 (Ventura) and later. It has t
 - **Classic Pomodoro.** Focus / short break / long break. You set the minutes for each, how many focus sessions to run, and how often the long break comes.
 - **Todo.** A list of tasks, each with its own time allotment, run in order, with an optional break of a length you pick between tasks.
 
-**Look:** two colors only: tomato red and light blue. A light-blue background with a soft blurred haze, out-of-focus tomatoes, grid-paper cards, pale-blue sticky notes, and the handwritten font Gaegu (bundled in `Fonts/`, SIL Open Font License). All of it is drawn in code (`Theme.swift`), so there are no image files.
+**Look:** two colors only: tomato red and light blue. A light-blue background with a soft blurred haze, out-of-focus tomatoes, grid-paper cards, pale-blue sticky notes, the handwritten font Gaegu, and Quicksand for the countdown (both bundled in `Fonts/` under the SIL Open Font License). All of it is drawn in code (`Theme.swift`), so there are no image files.
 
 **Study log (⌘L):** every day the app records time studied (focus sessions and tasks only, not breaks), pomodoros completed, and the names of tasks you finished. A task counts as finished when its time runs out or when you press ✓ to mark it done early. The log shows today's totals, the tasks crossed off, your day streak, and a 7-day chart (hover a bar for that day's details). Today's numbers are also on a sticky note in the corner of the window and in the menu bar menu.
 
 It also has:
-- A live countdown in the **menu bar** (🍅 12:34 / ☕️ 04:10), with pause, skip and end controls
+- A live countdown in the **menu bar**: a little tomato and the time in Quicksand (a blue dot during breaks). Click it for a themed panel with the ring, pause / skip / restart, what's next, and today's totals
 - A progress ring, a list of every block in the plan with finished ones checked off, and the time the plan will finish
 - Notifications and a chime when each block ends, plus an option to auto-start the next block
 - Settings and task lists saved between launches
@@ -50,7 +50,8 @@ To edit in Xcode: `open Package.swift`, choose the *Pomodoro* scheme, then press
 | `TimerEngine.swift` | Runs the segments: start, pause, skip, auto-advance |
 | `AppStore.swift` | Saved settings (UserDefaults) and end-of-block notifications |
 | `SetupViews.swift` | The setup screens for Classic and Todo |
-| `TimerViews.swift` | The running timer, the finished screen, and the menu bar UI |
+| `TimerViews.swift` | The running timer and the finished screen |
 | `Stats.swift` | The daily study log: storage plus the stats sheet and week chart |
 | `Theme.swift` | Colors, handwriting font, blurry backdrop, tomatoes, paper cards, buttons |
+| `MenuBar.swift` | The menu bar item (custom-drawn so it can use Quicksand) and its dropdown panel |
 | `PomodoroApp.swift` | App entry point, window, menu bar item, notification setup |

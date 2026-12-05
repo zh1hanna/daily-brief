@@ -5,7 +5,7 @@ import UserNotifications
 @main
 struct PomodoroApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    @StateObject private var store = AppStore()
+    @StateObject private var store = AppStore.shared
 
     init() {
         FontLoader.registerBundledFonts()
@@ -36,19 +36,16 @@ struct PomodoroApp: App {
                     .keyboardShortcut("l")
             }
         }
-
-        MenuBarExtra {
-            MenuBarContent(engine: store.engine)
-                .environmentObject(store)
-                .environmentObject(store.stats)
-        } label: {
-            MenuBarLabel(engine: store.engine)
-        }
     }
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
+    private var statusBar: StatusBarController?
+
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // Menu bar item: drawn by us (not MenuBarExtra) so it can use Quicksand and the theme colors.
+        statusBar = StatusBarController(store: .shared)
+
         // Needed when launched via `swift run` so the window comes to the front.
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)

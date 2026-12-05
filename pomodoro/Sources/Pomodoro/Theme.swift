@@ -33,6 +33,40 @@ extension Font {
     }
 }
 
+/// Quicksand, for the countdown (bundled in /Fonts).
+enum TimerFont: String {
+    case timerLight = "Quicksand-Light"
+    case timerMedium = "Quicksand-Medium"
+}
+
+/// Draws a clock string with every digit in a fixed-width slot. Quicksand's digits
+/// have different widths ("1" is much narrower than "0"), so without this the
+/// countdown would shuffle sideways every second.
+struct FixedDigits: View {
+    let text: String
+    let font: TimerFont
+    let size: CGFloat
+
+    static let digitSlot: CGFloat = 0.6   // in ems; Quicksand's widest digit is 0.59
+    static let colonSlot: CGFloat = 0.26
+
+    static func width(of text: String, size: CGFloat) -> CGFloat {
+        text.reduce(0) { $0 + ($1 == ":" ? colonSlot : digitSlot) } * size
+    }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(Array(text.enumerated()), id: \.offset) { _, ch in
+                Text(String(ch))
+                    .font(.custom(font.rawValue, size: size))
+                    .frame(width: (ch == ":" ? Self.colonSlot : Self.digitSlot) * size)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(text)
+    }
+}
+
 enum FontLoader {
     /// Registers the bundled fonts for this process. Looks in the .app's
     /// Resources/Fonts first, then the package's Fonts folder (for `swift run`).
