@@ -155,6 +155,8 @@ struct BlurryTomato: View {
     var stemAngle: Double = 0
     /// Where the stem sits, relative to the tomato's size (0,0 = centre).
     var stem = CGPoint(x: 0.04, y: -0.27)
+    /// Stem size relative to the tomato (bigger reads better at tiny sizes).
+    var stemScale: CGFloat = 0.3
 
     var body: some View {
         ZStack {
@@ -166,7 +168,7 @@ struct BlurryTomato: View {
             if showsStem {
                 Calyx()
                     .fill(Palette.leaf.opacity(0.9))
-                    .frame(width: size * 0.3, height: size * 0.3)
+                    .frame(width: size * stemScale, height: size * stemScale)
                     .rotationEffect(.degrees(stemAngle))
                     .blur(radius: max(0.4, size * 0.006))
                     .offset(x: size * stem.x, y: size * stem.y)

@@ -30,7 +30,7 @@ final class StatusBarController: NSObject {
     private var cancellables = Set<AnyCancellable>()
 
     private static let digitSize: CGFloat = 13.5
-    private static let iconWidth: CGFloat = 14
+    private static let iconWidth: CGFloat = 16
     private static let gap: CGFloat = 5
     private static let sidePadding: CGFloat = 7
 
@@ -115,41 +115,21 @@ struct StatusItemLabel: View {
     }
 }
 
-/// 14pt ombre tomato for focus and tasks; an ombre blue dot for breaks.
+/// The same soft, blurry tomato as in the window, shrunk to menu bar size
+/// (a blurry blue dot during breaks).
 struct StatusDot: View {
     let isBreak: Bool
 
-    /// Light highlight near the top-left, deepening to the base color, then fading at the
-    /// edge so it looks soft like the blurry tomatoes in the window.
-    private var ombre: RadialGradient {
-        let base = isBreak ? Palette.blue : Palette.tomato
-        let highlight = isBreak ? Color(red: 0.80, green: 0.88, blue: 0.97) : Color(red: 0.99, green: 0.74, blue: 0.68)
-        let deep = isBreak ? Color(red: 0.30, green: 0.48, blue: 0.74) : Color(red: 0.80, green: 0.30, blue: 0.26)
-        return RadialGradient(
-            stops: [
-                .init(color: highlight, location: 0),
-                .init(color: base, location: 0.45),
-                .init(color: deep.opacity(0.9), location: 0.8),
-                .init(color: deep.opacity(0.35), location: 1),
-            ],
-            center: UnitPoint(x: 0.35, y: 0.32), startRadius: 0, endRadius: 7.5)
-    }
-
     var body: some View {
-        ZStack {
-            Circle()
-                .fill(ombre)
-                .frame(width: 12, height: 12)
-                .blur(radius: 0.35)
-                .offset(y: 1)
-            if !isBreak {
-                Calyx()
-                    .fill(Palette.leaf)
-                    .frame(width: 6.5, height: 6.5)
-                    .offset(x: 0.5, y: -4)
-            }
-        }
-        .frame(width: 14, height: 16)
+        BlurryTomato(
+            size: 15,
+            color: isBreak ? Palette.blue : Palette.tomato,
+            showsStem: !isBreak,
+            stemAngle: 10,
+            stem: CGPoint(x: 0.04, y: -0.3),
+            stemScale: 0.44
+        )
+        .frame(width: 16, height: 18)
     }
 }
 
