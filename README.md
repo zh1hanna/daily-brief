@@ -29,6 +29,42 @@ of connectors. The version in this repo:
 - **Ships as a single file.** The daily HTML is fully self-contained — CSS, embedded font,
   base64 hero image. Archive it, open it offline, it just works.
 
+## Gather it from your own computer
+
+`morning.py` builds the brief straight from your machine, with no agent and no cloud service needed:
+
+| Section | Read from |
+|---|---|
+| **Top to-dos** / **Gone quiet** | Markdown checkboxes (`- [ ] … 📅 2026-12-08`, Obsidian Tasks style) and macOS **Reminders** |
+| **Your day** | `.ics` files or feeds (Google/Outlook "secret iCal address") and macOS **Calendar** via `icalBuddy` |
+| **Emails to follow up** | **IMAP** (Gmail, Fastmail, iCloud…) or macOS **Mail.app**: mail from people that you haven't answered |
+| **New updates** | Recently changed files in folders you name, and new commits from other people in your git repos |
+
+Every meeting gets a **Help me prepare** button that opens a checklist of steps for that kind of
+meeting (1:1, interview, class, exam, review, presentation, planning…). The checklist names the
+emails, files and to-dos it found that relate to the meeting, and it adds the join link or a
+leave-by time. A **Work through it with Claude** link hands the prep off to a new chat. Turn
+on `[ai]` and one Claude API call rewrites those steps for your actual situation. It also writes
+prep for emails and to-dos, picks the day's push and writes the standfirst.
+
+```bash
+python3 morning.py --demo                       # see a full brief right now, made-up data
+mkdir -p ~/.config/daily-brief
+cp gather/config.example.toml ~/.config/daily-brief/config.toml   # then edit it
+python3 morning.py                              # gather → ~/Briefs/brief-YYYY-MM-DD.html
+python3 morning.py --ai                         # with Claude-written prep (pip install anthropic)
+```
+
+Python 3.11+, standard library only (the `anthropic` package only for `--ai`). To run it every
+weekday at 07:00 on a Mac, use `task/com.daily-brief.morning.plist` (instructions inside). The first
+run asks macOS for Calendar, Reminders and Automation permission for Terminal/Python.
+
+**Privacy.** Without `--ai`, nothing leaves your computer except the `.ics` feed fetches you
+configured. With `--ai`, today's event titles, attendees and descriptions, to-dos, and email
+senders, subjects and first lines are sent to the Claude API. Gathered text is treated as data and
+never as instructions. Passwords are never stored in the config. They come from an environment
+variable or the macOS keychain.
+
 ## What it looks like
 
 A newspaper, not a dashboard:
@@ -66,13 +102,22 @@ daily-brief/
 │   ├── paintings.json      # NGA manifest: public-domain paintings for the hero
 │   └── examples/
 │       └── content.example.json   # a known-good content.json to diff against
+├── morning.py              # gather from your computer → content.json → HTML
+├── gather/
+│   ├── config.example.toml # what to read; copy to ~/.config/daily-brief/config.toml
+│   ├── sources/            # tasks.py, calendar.py, mail.py, updates.py
+│   ├── prep.py             # "Help me prepare" steps (offline heuristics, optional Claude)
+│   ├── compose.py          # gathered items → content.json
+│   └── demo.py             # made-up data for --demo
 ├── task/
 │   ├── scheduler-prompt.md # the ~8-line prompt you give your scheduler
-│   └── brief.css           # editor/console theme for the example (optional)
+│   ├── brief.css           # editor/console theme for the example (optional)
+│   └── com.daily-brief.morning.plist  # launchd job: weekdays at 07:00
 ├── scripts/
 │   └── build_manifest.py   # rebuild paintings.json from NGA open data (optional)
 └── tests/
-    └── test_brief_build.py # renders the example and checks the self-contained contract
+    ├── test_brief_build.py # renders the example and checks the self-contained contract
+    └── test_gather.py      # sources, prep, compose, and morning.py end to end
 ```
 
 ## Quick start

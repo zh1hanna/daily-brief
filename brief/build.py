@@ -26,9 +26,22 @@ GLYPH = {
     "circleback": f'<svg {_S}><path d="M4 4h13a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3Z"/><path d="M8 9h8M8 13h8M8 17h4" stroke="#fff" stroke-width="1.6"/></svg>',
     "obsidian": f'<svg {_S}><path d="M12 2c3 2.5 4 5.5 3.5 8-1 3.5-4.5 5-5 8.5-.5 3 1 4.5 1 4.5-4-1.5-6-5-5.5-9 .5-4 4-7 6-12Z"/></svg>',
 }
+# local sources gathered from your own computer (see gather/)
+GLYPH.update({
+    "reminders": f'<svg {_S}><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.7 2.7L16.5 9" fill="none" stroke="#fff" stroke-width="2"/></svg>',
+    "mail": f'<svg {_S}><path d="M2.5 7.5 12 13l9.5-5.5V18a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 18Z"/><path d="M3 5.8A1.5 1.5 0 0 1 4 4.5h16a1.5 1.5 0 0 1 1 1.3L12 11Z"/></svg>',
+    "files": f'<svg {_S}><path d="M6 2.5h8l5 5V20a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 20V4a1.5 1.5 0 0 1 1-1.5Z"/><path d="M14 2.5V8h5" fill="none" stroke="#fff" stroke-width="1.4"/></svg>',
+    "git": f'<svg {_S}><circle cx="6" cy="5.5" r="2.5"/><circle cx="6" cy="18.5" r="2.5"/><circle cx="18" cy="8.5" r="2.5"/><path d="M6 8v8M18 11c0 4-6 3.5-11 6.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
+    "notes": f'<svg {_S}><rect x="4" y="2.5" width="16" height="19" rx="2"/><path d="M8 8h8M8 12h8M8 16h5" stroke="#fff" stroke-width="1.6"/></svg>',
+})
 
-# short label + glyph key + default deep link for each source
+# short label + glyph key + default deep link for each source (None → plain label)
 SRC = {
+    "reminders": ("Reminders", "reminders", None),
+    "mail": ("Mail", "mail", None),
+    "files": ("Files", "files", None),
+    "git": ("Git", "git", None),
+    "notes": ("Notes", "notes", None),
     "tasks": ("TASKS.md", "obsidian", "obsidian://open?vault={vault}&file=TASKS.md"),
     "delegated": ("DELEGATED.md", "obsidian", "obsidian://open?vault={vault}&file=DELEGATED.md"),
     "jira": ("Jira", "jira", "https://your-jira.atlassian.net/jira/your-work"),
@@ -132,7 +145,32 @@ def validate(content):
                         problems.append(
                             "%s.act must be one of %s" % (where, ", ".join(ALLOWED_ACT))
                         )
+                    _check_prep(item, where, problems)
+    if isinstance(content.get("push"), dict):
+        _check_prep(content["push"], "push", problems)
+    day = content.get("day", [])
+    if not isinstance(day, list):
+        problems.append("day must be an array")
+    else:
+        for i, d in enumerate(day):
+            if isinstance(d, dict):
+                _check_prep(d, "day[%d]" % i, problems)
     return problems
+
+
+def _check_prep(obj, where, problems):
+    prep = obj.get("prep")
+    if prep is None:
+        return
+    if not isinstance(prep, dict):
+        problems.append("%s.prep must be an object" % where)
+        return
+    steps = prep.get("steps")
+    if not isinstance(steps, list) or not all(isinstance(s, str) for s in steps):
+        problems.append("%s.prep.steps must be an array of strings" % where)
+    rel = prep.get("related", [])
+    if not isinstance(rel, list) or not all(isinstance(s, str) for s in rel):
+        problems.append("%s.prep.related must be an array of strings" % where)
 
 
 # ---------------------------------------------------------------- components
@@ -144,6 +182,9 @@ def srcs(keys, ctx):
         if k not in SRC:
             continue
         label, glyph, href = SRC[k]
+        if not href:
+            out.append(f"<span>{GLYPH[glyph]}{label}</span>")
+            continue
         href = href.format(vault=ctx["vault"], y=ctx["y"], m=ctx["m"], d=ctx["d"])
         out.append(f'<a href="{e(href)}">{GLYPH[glyph]}{label}</a>')
     return '<span class="srcs">' + "".join(out) + "</span>"
@@ -169,16 +210,60 @@ def title_html(it):
     return t + tag + glyphs(it.get("glyphs")) + "".join(avatar(a) for a in it.get("avatars", []))
 
 
-def body_html(it):
-    """Body text with [label](url) turned into links. Text is escaped first."""
-    txt = e(it.get("body", ""))
+LINK_SCHEMES = r"(?:https?|obsidian|file|message)://[^)\s]+"
+
+
+def inline_md(text):
+    """Escape text, then turn [label](url) into links and **x** into bold."""
+    txt = e(text)
     txt = re.sub(
-        r"\[([^\]]+)\]\((https?://[^)\s]+|obsidian://[^)\s]+)\)",
+        r"\[([^\]]+)\]\((%s)\)" % LINK_SCHEMES,
         lambda m: f'<a href="{m.group(2)}">{m.group(1)}</a>',
         txt,
     )
     txt = re.sub(r"\*\*([^*]+)\*\*", r"<b>\1</b>", txt)
     return txt
+
+
+def body_html(it):
+    """Body text with [label](url) turned into links. Text is escaped first."""
+    return inline_md(it.get("body", ""))
+
+
+def prep_panel(prep):
+    """The *Help me prepare* button and its fold-out instructions.
+
+    Static HTML: the steps are written at gather time, so the brief still works
+    offline. An optional seed adds a hand-off to a fresh Claude chat.
+    """
+    if not prep:
+        return ""
+    head = ""
+    if prep.get("summary") or prep.get("minutes"):
+        mins = f'<span class="mins">~{int(prep["minutes"])} min</span>' if prep.get("minutes") else ""
+        head = f'<p class="prep-sum">{inline_md(prep.get("summary", ""))}{mins}</p>'
+    steps = "".join(
+        f'<li><label><input type="checkbox"><span>{inline_md(s)}</span></label></li>'
+        for s in prep.get("steps", [])
+    )
+    related = ""
+    if prep.get("related"):
+        related = (
+            '<p class="prep-k">Related on your computer</p><ul class="prep-rel">'
+            + "".join(f"<li>{inline_md(r)}</li>" for r in prep["related"])
+            + "</ul>"
+        )
+    ai = ""
+    if prep.get("seed"):
+        ai = (
+            f'<a class="cta ghost" target="_blank" rel="noopener" href="{e(seed(prep["seed"]))}">'
+            "Work through it with Claude &rarr;</a>"
+        )
+    return (
+        '<div class="prep"><button type="button" class="prepbtn" aria-expanded="false">'
+        '<span class="pm">+</span>Help me prepare</button>'
+        f'<div class="preppanel" hidden>{head}<ol>{steps}</ol>{related}{ai}</div></div>'
+    )
 
 
 def row(it):
@@ -187,7 +272,7 @@ def row(it):
         f'data-src="{e(it["src"])}" data-ref="{e(it.get("ref", ""))}">'
         '<input class="chk" type="checkbox" aria-label="tick">'
         f'<div><p class="it-title">{title_html(it)}</p>'
-        f'<p class="it-body">{body_html(it)}</p></div></div>'
+        f'<p class="it-body">{body_html(it)}</p>{prep_panel(it.get("prep"))}</div></div>'
     )
 
 
@@ -216,6 +301,7 @@ def push_body(p):
         '<div class="pushbody">'
         f'<p class="title">{e(p["title"])}</p>'
         f"<p>{body_html(p)}</p>"
+        + prep_panel(p.get("prep"))
         + feedback("Push your work forward", p.get("feedback_hint", "Wrong call? Different owner? Say so and I will redo the hand-off."))
         + "</div>"
     )
@@ -236,17 +322,20 @@ def js_data(content):
         return k
 
     day = []
-    for d in content["day"]:
+    for d in content.get("day", []):
         who = [key(a) for a in d.get("who", [])]
         day.append(
             {
                 "t": e(d.get("t", "")),
                 "n": e(d.get("n", "")),
                 "soft": bool(d.get("soft")),
+                "tomorrow": bool(d.get("tomorrow")),
                 "who": who,
                 "h": e(d.get("h", "")),
                 "p": e(d.get("p", "")),
                 "seed": d.get("seed"),
+                # built and escaped here, at the trust boundary
+                "prep": prep_panel(d.get("prep")),
             }
         )
     for k, a in seen.items():

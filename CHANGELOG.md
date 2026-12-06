@@ -6,6 +6,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Dates use the
 `YYYY-MM-DD` of the change.
 
+## [Unreleased]
+
+### Added
+
+- **`morning.py` + `gather/`**: builds the brief from your own computer. To-dos come from Markdown
+  checkboxes and macOS Reminders, the schedule from `.ics` files/feeds and Calendar (icalBuddy),
+  emails you haven't answered from IMAP or Mail.app, and updates from recently changed files
+  and other people's git commits. Standard library only. `--demo` shows it with made-up data.
+- **Help me prepare.** New `prep` field on day rows, items and the push. The page gets a
+  fold-out checklist of steps for the meeting type, related emails/files/to-dos, logistics
+  (join link, leave-by time) and an optional Claude hand-off. With `[ai] enabled`, one Claude
+  API call writes the steps, the standfirst and the push. Any failure falls back to the
+  built-in steps.
+- `tomorrow` flag on day rows; `file://` and `message://` links in body text.
+- `task/com.daily-brief.morning.plist` (launchd, weekdays 07:00); `tests/test_gather.py`.
+
 ## [v0.1.0] - 2026-10-13
 
 First release: the self-contained daily briefing pipeline, plus a hardening pass over the

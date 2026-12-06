@@ -99,6 +99,29 @@ section{margin-top:26px;border-top:2px solid var(--ink);padding-top:12px}
 .fb.open textarea{display:block}
 .fb.open .fbt{color:var(--ink)}
 
+/* ---- help me prepare -------------------------------------------------- */
+.prep{margin-top:6px}
+.prepbtn{display:inline-flex;align-items:center;gap:5px;background:none;border:1px solid var(--line);
+  border-radius:20px;padding:3px 11px 3px 9px;font:600 11.5px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  letter-spacing:.03em;color:var(--ink);cursor:pointer}
+.prepbtn:hover{border-color:var(--red)}
+.prepbtn .pm{display:inline-block;transition:transform .15s}
+.prepbtn[aria-expanded="true"] .pm{transform:rotate(45deg)}
+.preppanel{margin-top:8px;background:var(--card);border:1px solid var(--line);border-left:3px solid var(--red);
+  border-radius:3px;padding:10px 13px 12px;font-size:13px;line-height:1.5}
+.preppanel[hidden]{display:none}
+.prep-sum{color:var(--ink);margin-bottom:6px}
+.prep-sum .mins{margin-left:8px;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.preppanel ol{list-style:none;display:flex;flex-direction:column;gap:5px}
+.preppanel ol label{display:flex;gap:8px;align-items:flex-start;cursor:pointer}
+.preppanel ol input{margin-top:3px;accent-color:var(--red);flex:none}
+.preppanel ol input:checked+span{color:var(--muted);text-decoration:line-through}
+.preppanel a{text-decoration:underline;text-decoration-color:var(--tan)}
+.prep-k{margin-top:10px;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.prep-rel{margin:4px 0 0 16px;color:var(--muted);font-size:12.5px}
+.preppanel .cta.ghost{margin-top:10px;padding:6px 11px;font-size:12px;text-decoration:none;color:var(--paper)}
+.daycard .preppanel{font-size:12.5px}
+
 /* ---- day rail --------------------------------------------------------- */
 .daywrap{margin-top:26px;border-top:2px solid var(--ink);padding-top:12px}
 .daygrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(248px,1fr));gap:12px;margin-top:12px}
@@ -196,16 +219,29 @@ DAY.forEach(d => {
   let who = "";
   if (d.who && d.who.length) who = `<span class="who">${d.who.map(avaHTML).join("")}</span>`;
   let btn = "";
-  if (d.seed) {
-    btn = `<a class="cta" target="_blank" rel="noopener" href="https://claude.ai/new?q=${encodeURIComponent(d.seed)}&surface=cowork&composer=mini">Prep me</a>`;
+  if (d.prep) {
+    btn = d.prep;  /* pre-rendered, escaped Help-me-prepare panel */
+  } else if (d.seed) {
+    btn = `<a class="cta" target="_blank" rel="noopener" href="https://claude.ai/new?q=${encodeURIComponent(d.seed)}&surface=cowork&composer=mini">Help me prepare</a>`;
   }
   card.innerHTML =
+    (d.tomorrow ? `<span class="tomorrow">Tomorrow</span>` : "") +
     `<span class="t">${d.t}</span>` +
     `<span class="n">${d.n}</span>` +
     who +
     `<span class="hint">${d.h}</span>` +
     btn;
   dayEl.appendChild(card);
+});
+
+/* ---- help me prepare -------------------------------------------------- */
+document.addEventListener("click", ev => {
+  const b = ev.target.closest(".prepbtn");
+  if (!b) return;
+  const panel = b.nextElementSibling;
+  const open = b.getAttribute("aria-expanded") !== "true";
+  b.setAttribute("aria-expanded", String(open));
+  panel.hidden = !open;
 });
 
 /* ---- feedback boxes --------------------------------------------------- */

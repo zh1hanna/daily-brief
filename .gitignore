@@ -13,3 +13,7 @@ venv/
 content.json
 .DS_Store
 .pi-tasks/
+
+# Your gatherer config (holds your email address, feed URLs)
+config.toml
+content-*.json

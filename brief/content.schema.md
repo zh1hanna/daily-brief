@@ -89,12 +89,27 @@ traceback, so a broken run fails loudly rather than shipping a half-rendered pag
 | `who` | array<object> | optional | Same shape as item avatars. |
 | `h` | string | ✅ | Hover summary, ~25 words. |
 | `p` | string | optional | Prep paragraph folded into the *Prep me* seed. |
-| `seed` | string | optional | Full *Prep me* work order. Omit → no button. |
+| `seed` | string | optional | *Help me prepare* hand-off to Claude, used when there is no `prep`. |
+| `prep` | object | optional | *Help me prepare* fold-out. See `prep` below. |
+| `tomorrow` | boolean | optional | Marks a tomorrow-as-context row with a badge. |
+
+## `prep` (on `day[]`, `sections[].items[]`, and `push`)
+
+Renders a **Help me prepare** button that opens a checklist on the page. It works offline.
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `steps` | array<string> | ✅ | Concrete steps. `[label](url)` and `**bold**` allowed. |
+| `summary` | string | optional | One line: what to walk in with. |
+| `minutes` | integer | optional | Honest estimate, shown as `~N min`. |
+| `related` | array<string> | optional | Related emails/files/to-dos (`file://`, `message://` links allowed). |
+| `seed` | string | optional | Adds *Work through it with Claude →*, a claude.ai work order. |
 
 ## Source keys
 
 `tasks` · `delegated` · `jira` · `gmail` · `intercom` · `slack` · `github` · `cal` · `drive` ·
-`circleback` — used in `srcs`, `glyphs`, and item `src`. Unknown keys are ignored.
+`circleback`, plus the local sources `notes` · `reminders` · `mail` · `files` · `git` (no
+deep link) — used in `srcs`, `glyphs`, and item `src`. Unknown keys are ignored.
 
 ## Copy-for-Claude semantics
 

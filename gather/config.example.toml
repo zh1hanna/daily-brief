@@ -1,0 +1,58 @@
+# Morning brief — what to read on your computer.
+# Copy to ~/.config/daily-brief/config.toml and edit. Everything is optional;
+# a source that isn't set up is simply skipped and named in the standfirst.
+
+name = ""                 # shown in the top-left margin
+lookback_hours = 72       # how far back "updates" reach (72h covers a weekend)
+max_todos = 3
+max_per_section = 4
+
+[tasks]
+# Files or folders with Markdown checkboxes: "- [ ] Do the thing 📅 2026-12-08"
+# Understands Obsidian Tasks dates (📅 due, ➕ created), "due:YYYY-MM-DD", ⏫ / !! for high priority.
+markdown = ["~/TASKS.md"]          # e.g. ["~/Documents/Obsidian/Vault/Tasks", "~/notes/todo.md"]
+reminders = true                   # macOS Reminders.app (asks for permission the first time)
+stale_days = 14                    # undated to-dos older than this go to "Gone quiet"
+
+[calendar]
+# .ics files or feeds. Google Calendar: Settings → your calendar → "Secret address in iCal format".
+# Outlook: Settings → Calendar → Shared calendars → Publish → ICS link. Treat these URLs like passwords.
+ics = []
+icalbuddy = true                   # macOS Calendar.app, if `brew install ical-buddy` is installed
+include_tomorrow = true
+
+[mail]
+my_addresses = []                  # your addresses, so your own mail and cc's are recognised
+
+# Option A — macOS Mail.app (no password needed; first run asks for Automation permission)
+macos_mail = false
+
+# Option B — IMAP (Gmail: turn on 2-step verification and create an App Password)
+imap = false
+host = "imap.gmail.com"
+port = 993
+user = ""
+# The password is never stored here. Either export it:
+#   export DAILY_BRIEF_IMAP_PASSWORD='xxxx xxxx xxxx xxxx'
+# or put it in the macOS keychain once:
+#   security add-generic-password -s daily-brief-imap -a you@gmail.com -w
+password_env = "DAILY_BRIEF_IMAP_PASSWORD"
+keychain_service = "daily-brief-imap"
+days = 5                           # how far back to look for unanswered mail
+
+[updates]
+folders = ["~/Downloads", "~/Desktop", "~/Documents"]   # recently changed files
+git_repos = []                     # repos, or folders of repos: new commits by other people
+max_files = 6
+
+[ai]
+# true sends today's gathered items (event titles/attendees/descriptions, to-dos, email
+# senders/subjects/first lines) to the Claude API to write better "Help me prepare" steps.
+# Credentials: `ant auth login`, or set ANTHROPIC_API_KEY. pip install anthropic.
+enabled = false
+model = "claude-opus-5-5"
+effort = "low"
+
+[output]
+dir = "~/Briefs"                   # brief-YYYY-MM-DD.html lands here
+open = true                        # open it in your browser when done
